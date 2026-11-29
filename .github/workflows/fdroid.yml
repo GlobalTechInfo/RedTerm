@@ -37,6 +37,8 @@ jobs:
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
 
       - name: Download all released APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
         # Every released build, so the F-Droid client shows the full version history and
         # can install older versions -- not just the latest, which is what a wiped
         # single-APK repo gives. A release without an APK asset (a pre-release) is
