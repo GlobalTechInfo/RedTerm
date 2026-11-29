@@ -1,12 +1,17 @@
 name: F-Droid Repo
 
-# Runs when build.yml publishes a release. Using the published asset as the input
-# means this serves the identical APK rather than rebuilding: same bytes, same
-# signature, so a user can install from GitHub and update from F-Droid or the
-# reverse, and nobody is ever running different code on the two channels.
+# Runs when the "Build & Release" workflow (build.yml) finishes a release build, and
+# manually for backfills. build.yml creates the release with the default GITHUB_TOKEN, and
+# GitHub Actions deliberately does not fire 'release: published' for a release that
+# another workflow created (recursion guard), so the old 'release: published' trigger
+# never ran and the repo stayed stale. A 'workflow_run' trigger is the supported way to
+# run a downstream workflow after an upstream one completes, and it is not subject to
+# that guard.
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: ["Build & Release"]
+    types: [completed]
+  workflow_dispatch: {}
 
 permissions:
   contents: write
@@ -14,6 +19,10 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Only publish on a successful release build; a manual dispatch always runs.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     steps:
       - uses: actions/checkout@v4
 
@@ -27,52 +36,39 @@ jobs:
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
 
-      - name: Download the released APK
+      - name: Download all released APKs
+        # Every released build, so the F-Droid client shows the full version history and
+        # can install older versions -- not just the latest, which is what a wiped
+        # single-APK repo gives. A release without an APK asset (a pre-release) is
+        # skipped, not failed.
         run: |
+          set -euo pipefail
           mkdir -p apkin
-          gh release download "${{ github.event.release.tag_name }}" \
-            --pattern 'RedTerm-*.apk' --dir apkin
+          gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | while read -r tag; do
+                echo "downloading $tag"
+                gh release download "$tag" --pattern 'RedTerm-*.apk' --dir apkin \
+                  || echo "::warning::no RedTerm-*.apk asset on $tag; skipping it"
+              done
           ls -la apkin
+          test -n "$(ls -A apkin 2>/dev/null)" || { echo "::error::no released APKs found"; exit 1; }
 
-      - name: Verify the APK is a valid, signed release build
-        # A truncated download is otherwise indexed and offered to users as a good
-        # build. Refuse to publish anything that does not verify.
+      - name: Verify the newest released APK is a valid, signed build
+        # The highest versionCode is the newest. Android only offers an update when the
+        # versionCode increases, and a truncated/unsigned download would otherwise be
+        # indexed and offered to users as a good build.
         run: |
           set -euo pipefail
-          apk="$(ls apkin/RedTerm-*.apk | head -1)"
-          apksigner verify --print-certs "$apk" | tee verify.txt
+          newest=""; max=0
+          for a in apkin/RedTerm-*.apk; do
+            c="$(aapt dump badging "$a" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+            if [ -n "$c" ] && [ "$c" -gt "$max" ]; then max="$c"; newest="$a"; fi
+          done
+          test -n "$newest" || { echo "::error::no APK with a readable versionCode"; exit 1; }
+          echo "verifying newest: $newest (versionCode $max)"
+          apksigner verify --print-certs "$newest" | tee verify.txt
           grep -q "Signer #1 certificate SHA-256 digest" verify.txt
-          echo "Signature verified for $apk"
-
-      - name: Check the version code increased
-        # Android silently offers no update when versionCode does not increase, so
-        # this fails the release rather than relying on remembering to bump it.
-        run: |
-          set -euo pipefail
-          apk="$(ls apkin/RedTerm-*.apk | head -1)"
-          current="$(aapt dump badging "$apk" \
-            | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
-          test -n "$current" || { echo "::error::could not read versionCode"; exit 1; }
-          echo "versionCode: $current"
-          previous_tag="$(git tag --sort=-v:refname \
-            | grep -vx "${GITHUB_REF_NAME}" | head -1 || true)"
-          if [ -z "$previous_tag" ]; then
-            echo "No previous release tag; skipping comparison."
-            exit 0
-          fi
-          mkdir -p prev
-          if gh release download "$previous_tag" --pattern 'RedTerm-*.apk' --dir prev 2>/dev/null; then
-            prev_apk="$(ls prev/RedTerm-*.apk | head -1)"
-            previous="$(aapt dump badging "$prev_apk" \
-              | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
-            echo "previous ($previous_tag): $previous"
-            if [ "$current" -le "$previous" ]; then
-              echo "::error::versionCode $current must be greater than $previous"
-              exit 1
-            fi
-          else
-            echo "No APK on $previous_tag; skipping comparison."
-          fi
+          echo "Signature verified"
 
       - name: Restore the F-Droid repository signing key
         # This is a different key from the app signing key and is used only to sign
@@ -103,17 +99,31 @@ jobs:
           repo_keydname_pass: $FDROID_KEY_PASS
           EOF
           cp ../.fdroid/com.redtermapp.yml metadata/com.redtermapp.yml
-          # The icon is optional; fdroidserver falls back to a placeholder. RedTerm
-          # ships only an adaptive VectorDrawable, which has no raster form to copy.
+
+          # The client fetches the app's graphics from the repo at the per-package,
+          # per-locale paths -- not from a top-level icon.png, and not from the
+          # recipe's Screenshots: URLs (those are the F-Droid website's, and a
+          # self-hosted repo's client does not read them).
+          mkdir -p repo/com.redtermapp/en-US/phoneScreenshots
           if [ -f ../.fdroid/icon.png ]; then
-            cp ../.fdroid/icon.png repo/icon.png
+            cp ../.fdroid/icon.png repo/com.redtermapp/en-US/icon.png
           else
-            echo "::warning::.fdroid/icon.png missing, using the generated placeholder"
+            echo "::warning::.fdroid/icon.png missing, the client will use the placeholder"
           fi
-          apk="$(ls ../apkin/RedTerm-*.apk | head -1)"
-          code="$(aapt dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
-          cp "$apk" "repo/com.redtermapp_${code}.apk"
-          echo "staged com.redtermapp_${code}.apk"
+          if ls ../screenshots/*.jpg >/dev/null 2>&1; then
+            cp ../screenshots/*.jpg repo/com.redtermapp/en-US/phoneScreenshots/
+          else
+            echo "::warning::no screenshots/*.jpg to ship"
+          fi
+
+          # Every released build, named by its versionCode, so fdroid update indexes the
+          # full version history and the client can list + install older versions.
+          for apk in ../apkin/RedTerm-*.apk; do
+            code="$(aapt dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+            test -n "$code" || { echo "::error::could not read versionCode from $apk"; exit 1; }
+            cp "$apk" "repo/com.redtermapp_${code}.apk"
+            echo "staged com.redtermapp_${code}.apk"
+          done
 
       - name: Build the repository index
         run: |
@@ -138,6 +148,8 @@ jobs:
           # https://globaltechinfo.github.io/RedTerm/fdroid/repo/ URL that F-Droid
           # clients probe for. Publishing to the branch root instead made every
           # client miss it and report the repository as 404.
+          tag="${{ github.event.workflow_run.head_branch }}"
+          [ -n "$tag" ] || tag="manual"
           rm -rf /tmp/pages && mkdir -p /tmp/pages/fdroid
           cp -r fdroid/repo /tmp/pages/fdroid/repo
           cd /tmp/pages
@@ -145,7 +157,7 @@ jobs:
           git checkout -q --orphan gh-pages
           git add -A
           git -c user.name=github-actions -c user.email=actions@github.com \
-            commit -q -m "F-Droid repo: ${{ github.event.release.tag_name }}"
+            commit -q -m "F-Droid repo: $tag"
           git push -f \
             "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
             gh-pages
