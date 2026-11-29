@@ -75,6 +75,7 @@ class DistroInstaller(private val context: Context) {
          */
         fun treeSize(root: File): Long {
             if (isSymbolicLink(root)) return 0L
+            if (!root.isDirectory) return root.length()
             var total = 0L
             val stack = ArrayDeque<File>()
             stack.addLast(root)

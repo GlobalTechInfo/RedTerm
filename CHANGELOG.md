@@ -16,10 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Android Shell carries the mosh client** — `redterm-mosh` (the mosh client
   the app already runs for mosh sessions) is now part of the device shell's
   toolkit with a `mosh` wrapper, so you can open a mosh connection from the
-  shell: `mosh <ip> <port> <key>` (the port and key come from the remote's
-  `mosh-server new`). It is the client only — no `mosh-server` binary is
-  built, so the shell connects out to a server rather than hosting one. It
-  comes from assets already in the APK, so there is nothing to download.
+   shell: `mosh <ip> <port>` with the session key exported in the environment
+   (`export MOSH_KEY=...`). The port and key come from the remote's
+   `mosh-server new`; keeping the key out of the arguments keeps it off the
+   command line and out of the shell's history. It is the client only — no
+   `mosh-server` binary is built, so the shell connects out to a server rather
+   than hosting one. It comes from assets already in the APK, so there is
+   nothing to download.
 - **Five new distributions** — Azure, CentOS, Red Hat, Photon and Wolfi are now
   installable, each from this project's rootfs-images release (aarch64 + x86_64).
   Azure, CentOS and Red Hat UBI are RHEL-family: dnf is pointed at their own vendor
@@ -40,12 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Distro sizes report the real on-storage figure** — the size shown on the
-  card, home, settings and the widget counted a distro's symlinks and hardlinks,
-  so a distro occupying 590 MB read as 3.26 GB. Every size read now goes through
-  one symlink-aware measurement, and the figure is refreshed when a distro is
-  installed, restored or its session ends, so the screens no longer show a frozen
-  number after you install packages.
+- **Distro sizes stop double-counting symlinks** — the size shown on the card,
+  home, settings and the widget followed a distro's symlinks, so a distro whose
+  files total 590 MB read as 3.26 GB. Every size read now goes through one
+  measurement that never follows a link, so each file is counted once, at its
+  real location, and the figure is refreshed when a distro is installed,
+  restored or its session ends, so the screens no longer show a frozen number
+  after you install packages.
 - **Distro name in the drop-downs is visible on every theme** — the package-update
    and storage screens picked their drop-down text from a platform default that
    rendered nearly invisible on dark themes; both now use the theme's text colour.

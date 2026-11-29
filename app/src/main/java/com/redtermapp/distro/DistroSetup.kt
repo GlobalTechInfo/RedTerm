@@ -440,7 +440,7 @@ object DistroSetup {
      * but it is minutes only on the session start where something was actually missing.
      */
     private val zyppSolvRepair =
-        "_need=0; " +
+        "_need=0; _bad=0; " +
             "for d in /var/cache/zypp/raw/*/repodata; do " +
             "  [ -d \"\$d\" ] || continue; " +
             // openSUSE names it <sha256>-primary.xml.<ext>. The obvious glob,
@@ -492,7 +492,7 @@ object DistroSetup {
             "    echo 'openSUSE: no package index could be built -- packages cannot be'; " +
             "    echo 'openSUSE: installed until this succeeds. The reason is above.'; " +
             "  fi; " +
-            "fi; "
+            "fi; [ \"\$_bad\" = 0 ]; "
 
     // A crashed or segfaulted apt/dpkg leaves its lock files behind and every later
     // apt call then fails with "Could not get lock /var/lib/dpkg/lock". The lock is

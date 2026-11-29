@@ -186,32 +186,40 @@ object DeviceToolkit {
     }
 
     /**
-     * The `mosh` command: turns `mosh <ip> <port> <key>` into the environment
-     * [MOSH_PROGRAM] reads. The endpoint and the session key are passed in the
-     * environment, never on the binary's own command line, the same rule the
-     * app's mosh launcher follows (the key is a secret, not a logged argv).
+     * The `mosh` command: turns `mosh <ip> <port>`, with the session key exported in the
+     * environment, into the environment [MOSH_PROGRAM] reads. The endpoint and the key are
+     * both passed in the environment, never on the binary's own command line, the same rule
+     * the app's mosh launcher follows (the key is a secret, not a logged argv). The key is
+     * read from the environment too, so it never appears in the wrapper's arguments or the
+     * shell's history.
      *
-     * [binPath] is the absolute path to the extracted redterm-mosh, so the
-     * exec resolves the binary however the shell found `mosh` on PATH.
+     * [binPath] is the absolute path to the extracted redterm-mosh, so the exec resolves the
+     * binary however the shell found `mosh` on PATH.
      */
     internal fun moshWrapperScript(binPath: String): String =
         "#!/system/bin/sh\n" +
             "# redterm mosh: connect to a mosh-server running on a remote host.\n" +
             "#\n" +
-            "# usage: mosh <ip> <port> <key>\n" +
+            "# usage: mosh <ip> <port>\n" +
             "#   <ip>     the address to reach the server over UDP\n" +
             "#   <port>   the server's \"MOSH CONNECT <port> <key>\" line\n" +
-            "#   <key>    the session key from the same line\n" +
+            "#   MOSH_KEY the session key from the same line, set in the environment\n" +
+            "#            (export it, do not pass it as an argument) so it never lands\n" +
+            "#            on the command line or in the shell's history\n" +
             "# start the server on the remote with:  ssh <user>@<host> 'mosh-server new'\n" +
-            "if [ \"$#\" -ne 3 ]; then\n" +
-            "    echo \"usage: mosh <ip> <port> <key>\"\n" +
-            "    echo \"  get <port> and <key> from:  ssh <user>@<host> 'mosh-server new'\"\n" +
+            "if [ \"$#\" -ne 2 ]; then\n" +
+            "    echo \"usage: mosh <ip> <port>   (MOSH_KEY must be set in the environment)\"\n" +
+            "    echo \"  get <port> and MOSH_KEY from:  ssh <user>@<host> 'mosh-server new'\"\n" +
             "    exit 2\n" +
             "fi\n" +
             "MOSH_IP=\"$1\"\n" +
             "MOSH_PORT=\"$2\"\n" +
-            "MOSH_KEY=\"$3\"\n" +
-            "export MOSH_IP MOSH_PORT MOSH_KEY\n" +
+            "export MOSH_IP MOSH_PORT\n" +
+            "if [ -z \"\${MOSH_KEY:-}\" ]; then\n" +
+            "    echo \"mosh: MOSH_KEY is not set; it comes from the server's connect line\"\n" +
+            "    exit 2\n" +
+            "fi\n" +
+            "export MOSH_KEY\n" +
             "MOSH_COLS=\"\${MOSH_COLS:-80}\"\n" +
             "MOSH_ROWS=\"\${MOSH_ROWS:-24}\"\n" +
             "export MOSH_COLS MOSH_ROWS\n" +

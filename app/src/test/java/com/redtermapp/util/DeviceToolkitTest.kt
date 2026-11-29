@@ -188,10 +188,15 @@ class DeviceToolkitTest {
         assertTrue(execLine.contains("/toolkit/redterm-mosh"))
         assertFalse("the key must not reach redterm-mosh on its command line",
             execLine.contains("MOSH_KEY"))
-        // The endpoint, key and dimensions are exported before the exec.
-        assertTrue(script.contains("export MOSH_IP MOSH_PORT MOSH_KEY"))
+        // The endpoint and dimensions are exported before the exec.
+        assertTrue(script.contains("export MOSH_IP MOSH_PORT"))
         assertTrue(script.contains("export MOSH_COLS MOSH_ROWS"))
-        // A wrong argument count is refused, not fed to the binary.
-        assertTrue(script.contains("[ \"$#\" -ne 3 ]"))
+        // The key is read from the environment, refused when missing, and exported for
+        // the binary -- never assigned from a positional argument.
+        assertTrue(script.contains("\${MOSH_KEY:-}"))
+        assertTrue(script.contains("export MOSH_KEY"))
+        assertFalse("the key must not be assigned from an argument", script.contains("MOSH_KEY="))
+        // A wrong argument count (two: the endpoint) is refused, not fed to the binary.
+        assertTrue(script.contains("[ \"$#\" -ne 2 ]"))
     }
 }
