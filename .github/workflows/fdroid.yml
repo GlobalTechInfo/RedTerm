@@ -99,7 +99,9 @@ jobs:
           repo_name: RedTerm
           keydname: CN=RedTerm, O=GlobalTechInfo, L=Unknown, C=PK
           keystore: keystore.p12
-          keystorepass: $FDROID_KEYSTORE_PASS
+          # fdroid update signs the index with this key; 'keypass' (not
+          # 'keystorepass') is the field name it reads.
+          keypass: $FDROID_KEYSTORE_PASS
           # fdroidserver reads repo_keyalias / repo_keydname_pass. The shorter
           # keyalias / keydname_pass names are silently ignored, which leaves it
           # unable to sign the index.
