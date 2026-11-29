@@ -98,14 +98,14 @@ jobs:
           repo_url: https://globaltechinfo.github.io/RedTerm/fdroid/repo
           repo_name: RedTerm
           keydname: CN=RedTerm, O=GlobalTechInfo, L=Unknown, C=PK
-           keystore: keystore.p12
-           # The current fdroidserver reads the short, unprefixed names: keystorepass
-           # opens the .p12 keystore, keypass unlocks the private key, keyalias
-           # selects it. (The older repo_-prefixed names are no longer read.)
-           keystorepass: $FDROID_KEYSTORE_PASS
-           keyalias: $FDROID_KEY_ALIAS
-           keypass: $FDROID_KEY_PASS
-           EOF
+          keystore: keystore.p12
+          # The current fdroidserver reads the short, unprefixed names: keystorepass
+          # opens the .p12 keystore, keypass unlocks the private key, keyalias
+          # selects it. (The older repo_-prefixed names are no longer read.)
+          keystorepass: $FDROID_KEYSTORE_PASS
+          keyalias: $FDROID_KEY_ALIAS
+          keypass: $FDROID_KEY_PASS
+          EOF
           # config.yml carries the keystore passphrase, so it is not world-readable.
           chmod 0600 config.yml
           cp ../.fdroid/com.redtermapp.yml metadata/com.redtermapp.yml
