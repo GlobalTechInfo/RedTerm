@@ -99,12 +99,14 @@ jobs:
           repo_name: RedTerm
           keydname: CN=RedTerm, O=GlobalTechInfo, L=Unknown, C=PK
           keystore: keystore.p12
-          # The current fdroidserver reads the short, unprefixed names: keystorepass
-          # opens the .p12 keystore, keypass unlocks the private key, keyalias
-          # selects it. (The older repo_-prefixed names are no longer read.)
+          # keystorepass opens the .p12; keypass + repo_keydname_pass unlock the
+          # private key; repo_keyalias selects it. This fdroidserver build reads the
+          # repo_-prefixed alias names (the short keyalias is ignored), so provide
+          # both the keystore and the key passwords.
           keystorepass: $FDROID_KEYSTORE_PASS
-          keyalias: $FDROID_KEY_ALIAS
           keypass: $FDROID_KEY_PASS
+          repo_keyalias: $FDROID_KEY_ALIAS
+          repo_keydname_pass: $FDROID_KEY_PASS
           EOF
           # config.yml carries the keystore passphrase, so it is not world-readable.
           chmod 0600 config.yml
