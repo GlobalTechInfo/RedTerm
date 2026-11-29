@@ -72,24 +72,24 @@ jobs:
           grep -q "Signer #1 certificate SHA-256 digest" verify.txt
           echo "Signature verified"
 
-       - name: Restore the F-Droid repository signing key
-         # This is a different key from the app signing key and is used only to sign
-         # the repository index. It is stored as a secret because GitHub secrets are
-         # write-only, so the key must also be backed up outside GitHub or the
-         # repository is permanently unusable.
-         env:
-           FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
-         run: |
-           set -euo pipefail
-           mkdir -p fdroid/repo fdroid/metadata
-           printf '%s' "$FDROID_KEYSTORE_BASE64" | base64 -d > fdroid/keystore.p12
+      - name: Restore the F-Droid repository signing key
+        # This is a different key from the app signing key and is used only to sign
+        # the repository index. It is stored as a secret because GitHub secrets are
+        # write-only, so the key must also be backed up outside GitHub or the
+        # repository is permanently unusable.
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p fdroid/repo fdroid/metadata
+          printf '%s' "$FDROID_KEYSTORE_BASE64" | base64 -d > fdroid/keystore.p12
 
-       - name: Configure the repository
-         env:
-           FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
-           FDROID_KEY_ALIAS: ${{ secrets.FDROID_KEY_ALIAS }}
-           FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASS }}
-         run: |
+      - name: Configure the repository
+        env:
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+          FDROID_KEY_ALIAS: ${{ secrets.FDROID_KEY_ALIAS }}
+          FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASS }}
+        run: |
           set -euo pipefail
           cd fdroid
           # keydname is the repository's permanent identity. It must not change once
