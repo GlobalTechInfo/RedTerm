@@ -106,15 +106,18 @@ jobs:
           repo_keyalias: $FDROID_KEY_ALIAS
           repo_keydname_pass: $FDROID_KEY_PASS
           EOF
+          # config.yml carries the keystore passphrase, so it is not world-readable.
+          chmod 0600 config.yml
           cp ../.fdroid/com.redtermapp.yml metadata/com.redtermapp.yml
 
           # The client fetches the app's graphics from the repo at the per-package,
           # per-locale paths -- not from a top-level icon.png, and not from the
           # recipe's Screenshots: URLs (those are the F-Droid website's, and a
           # self-hosted repo's client does not read them).
-          mkdir -p repo/com.redtermapp/en-US/phoneScreenshots
+          mkdir -p repo/com.redtermapp/en-US/phoneScreenshots repo/icons
           if [ -f ../.fdroid/icon.png ]; then
             cp ../.fdroid/icon.png repo/com.redtermapp/en-US/icon.png
+            cp ../.fdroid/icon.png repo/icons/icon.png
           else
             echo "::warning::.fdroid/icon.png missing, the client will use the placeholder"
           fi
