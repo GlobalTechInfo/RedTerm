@@ -317,17 +317,19 @@ object DistroSetup {
             "mv /etc/dnf/dnf.conf.redterm-off /etc/dnf/dnf.conf; fi; "
 
     /**
-     * Oracle ships a dnf.conf / repo set that excludes the SELinux packages
-     * (libselinux, policycoreutils). That exclusion makes a full `dnf update` or
-     * `dnf install` fail with "filtered out by exclude filtering" -- the installed
-     * policycoreutils wants a libselinux update dnf is told to ignore, so the whole tree
-     * stops transacting. Clearing the exclude lets it run. Scoped to Oracle's own files
+     * Oracle ships a dnf.conf that excludes the SELinux stack with the glob
+     * `excludepkgs=*selinux* filesystem` (the image build adds it). That glob blocks
+     * libselinux / libselinux-utils, so policycoreutils + libsemanage can't install and a
+     * full `dnf update` dies with "filtered out by exclude filtering". This removes only
+     * the SELinux-matching tokens from the value -- the `*selinux*` glob and any explicit
+     * libsemanage / policycoreutils / checkpolicy names -- while leaving unrelated holds like
+     * `filesystem` or a user's `exclude=kernel*` in place. Scoped to Oracle's own files
      * (dnf.conf + the ol10 repo files); idempotent, and it touches no other distro.
      */
     private fun oracleUnexcludeSelinux(): String =
         "for cf in /etc/dnf/dnf.conf /etc/yum.repos.d/ol10*.repo; do " +
             "[ -e \"${'$'}cf\" ] || continue; " +
-            "sed -i -E '/^[[:space:]]*(exclude|excludepkgs|excludegroup)[[:space:]]*=/ s/=.*/=/' \"${'$'}cf\"; " +
+            "sed -i -E '/^ *(exclude|excludepkgs|excludegroup)/{s/(^|=| )[a-zA-Z0-9_.*-]*(selinux|libsemanage|policycoreutils|checkpolicy|libsepol|libseaudit|setools)[a-zA-Z0-9_.*-]*/\\1/g;s/  +/ /g;s/ \$//g;s|= |=|g}' \"${'$'}cf\"; " +
             "done"
 
     /**
@@ -335,14 +337,17 @@ object DistroSetup {
      * command spams 404s before falling through. Add one verified baseurl to the two
      * sections an install actually uses ([fedora] + [updates]); dnf tries it first and
      * keeps the metalink as a fallback, so a section name this did not match simply
-     * leaves the (working) metalink in place. The prior line is deleted before it is
-     * re-added, so re-running on every start does not stack baseurls. Additive + scoped
-     * to Fedora's own repo files.
+     * leaves the (working) metalink in place. The guard keys on the [fedora]/[updates]
+     * section headers, not on a metalink, so a RedTerm stand-in that an earlier build
+     * left on a migrated install is covered too: its two sections get the stable mirror
+     * rather than being skipped. The prior line is deleted before it is re-added, so
+     * re-running on every start does not stack baseurls. Additive + scoped to Fedora's
+     * own repo files.
      */
     private fun fedoraStableMirror(): String =
         "for rf in /etc/yum.repos.d/fedora*.repo; do " +
             "[ -e \"${'$'}rf\" ] || continue; " +
-            "grep -q 'metalink=' \"${'$'}rf\" || continue; " +
+            "grep -qE '^\\[(fedora|updates)\\]' \"${'$'}rf\" || continue; " +
             "sed -i '/^baseurl=.*mirrors.kernel.org\\/fedora/d' \"${'$'}rf\"; " +
             "sed -i '/^\\[fedora\\]/a baseurl=https://mirrors.kernel.org/fedora/releases/${'$'}releasever/Everything/${'$'}basearch/os/' \"${'$'}rf\"; " +
             "sed -i '/^\\[updates\\]/a baseurl=https://mirrors.kernel.org/fedora/updates/${'$'}releasever/Everything/${'$'}basearch/' \"${'$'}rf\"; " +
@@ -590,14 +595,15 @@ object DistroSetup {
         // backgrounded it interleaved its output with the prompt and held the zypp
         // system lock so the user's own next command was refused. Building it at
         // image time is root in a chroot with no proot and nothing to wait for.
-        // The cache repair is one-shot now: it runs on first start and re-runs only if
-        // that first run failed (the init_done gate keys off the setup exit code, so a
-        // genuine failure is retried, not swallowed). It used to sit in the every-start
-        // slot, and a session that had not yet run a manual `zypper refresh` found the
-        // index in a state that needed exactly that refresh before anything would work --
-        // so every session looked broken until the user refreshed.
+        // The clean (opensureClean: a writable cache + the repo url fix) is one-shot: it is
+        // idempotent and needs to run only once. The index check (zyppSolvRepair) sits in the
+        // every-start slot instead: a later `zypper refresh` can delete an index and fail to
+        // rebuild it, and a one-shot gate keyed on init_done would then skip the repair
+        // forever, leaving package operations broken. Checked every start it is a cheap
+        // no-op when an index is present (the multi-minute build runs only when one is
+        // actually missing) and a failed repair is simply retried on the next start.
         "opensuse" -> listOf(
-            "zypper --non-interactive install -y", "", "", opensuseClean + zyppSolvRepair
+            "zypper --non-interactive install -y", "", zyppSolvRepair, opensuseClean
         )
         // Gentoo's stage3 image already ships a resolved @world and a working bash, so
         // there is nothing to install on first start. `emerge --sync` is deliberately

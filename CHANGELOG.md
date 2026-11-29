@@ -16,13 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Android Shell carries the mosh client** — `redterm-mosh` (the mosh client
   the app already runs for mosh sessions) is now part of the device shell's
   toolkit with a `mosh` wrapper, so you can open a mosh connection from the
-   shell: `mosh <ip> <port>` with the session key exported in the environment
-   (`export MOSH_KEY=...`). The port and key come from the remote's
-   `mosh-server new`; keeping the key out of the arguments keeps it off the
-   command line and out of the shell's history. It is the client only — no
-   `mosh-server` binary is built, so the shell connects out to a server rather
-   than hosting one. It comes from assets already in the APK, so there is
-   nothing to download.
+    shell: `mosh <ip> <port>` with the session key set in the environment
+    (`MOSH_KEY`). The port and key come from the remote's `mosh-server new`;
+    the key travels in the environment, so it is not a client argument. Keep it
+    out of the shell's history by setting it silently (`read -s MOSH_KEY &&
+    export MOSH_KEY`) rather than typing it. It is the client only — no
+    `mosh-server` binary is built, so the shell connects out to a server rather
+    than hosting one. It comes from assets already in the APK, so there is
+    nothing to download.
 - **Five new distributions** — Azure, CentOS, Red Hat, Photon and Wolfi are now
   installable, each from this project's rootfs-images release (aarch64 + x86_64).
   Azure, CentOS and Red Hat UBI are RHEL-family: dnf is pointed at their own vendor

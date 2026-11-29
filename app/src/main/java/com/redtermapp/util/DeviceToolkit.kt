@@ -189,9 +189,10 @@ object DeviceToolkit {
      * The `mosh` command: turns `mosh <ip> <port>`, with the session key exported in the
      * environment, into the environment [MOSH_PROGRAM] reads. The endpoint and the key are
      * both passed in the environment, never on the binary's own command line, the same rule
-     * the app's mosh launcher follows (the key is a secret, not a logged argv). The key is
-     * read from the environment too, so it never appears in the wrapper's arguments or the
-     * shell's history.
+     * the app's mosh launcher follows (the key is a secret, not a logged argv). Passing it
+     * in the environment keeps it off the wrapper's argument list; keeping it out of the
+     * shell's history is up to how it is set -- a silent `read -s MOSH_KEY`, not a typed
+     * `export MOSH_KEY=<key>`, is the history-safe way.
      *
      * [binPath] is the absolute path to the extracted redterm-mosh, so the exec resolves the
      * binary however the shell found `mosh` on PATH.
@@ -203,9 +204,10 @@ object DeviceToolkit {
             "# usage: mosh <ip> <port>\n" +
             "#   <ip>     the address to reach the server over UDP\n" +
             "#   <port>   the server's \"MOSH CONNECT <port> <key>\" line\n" +
-            "#   MOSH_KEY the session key from the same line, set in the environment\n" +
-            "#            (export it, do not pass it as an argument) so it never lands\n" +
-            "#            on the command line or in the shell's history\n" +
+            "#   MOSH_KEY the session key from the same line, set in the environment so it\n" +
+            "#            never reaches the client's argument list. To keep it out of the\n" +
+            "#            shell's history too, read it in silently instead of typing it:\n" +
+            "#              read -s MOSH_KEY && export MOSH_KEY\n" +
             "# start the server on the remote with:  ssh <user>@<host> 'mosh-server new'\n" +
             "if [ \"$#\" -ne 2 ]; then\n" +
             "    echo \"usage: mosh <ip> <port>   (MOSH_KEY must be set in the environment)\"\n" +
