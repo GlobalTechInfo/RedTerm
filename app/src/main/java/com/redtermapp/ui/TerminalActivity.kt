@@ -1171,6 +1171,18 @@ class TerminalActivity : AppCompatActivity() {
     }
 
     /**
+     * The terminal screen's size label is set when a distro session opens, before any install
+     * in that session has grown the tree, so it holds the pre-install figure. After the exit
+     * scan writes the new cache, re-read it for this activity's own distro so the on-screen
+     * number matches what is actually on disk. A session for a different distro (or an SSH
+     * host) never touches this label.
+     */
+    private fun reRenderDistroSizeIfOurs(distro: String) {
+        if (distro != distroName) return
+        renderDistroSize(DistroInstaller(applicationContext).getRootfsDir(distroName))
+    }
+
+    /**
      * Everything a new session needs, independent of how it is launched.
      *
      * Produced by [prepareLocal] or [prepareSsh] and consumed by
@@ -1993,6 +2005,18 @@ class TerminalActivity : AppCompatActivity() {
         // A recording ends with the session that made it, so the file is closed
         // before the session leaves the list and stops being reachable.
         stopRecording(finishedSession, "ended with its session")
+        // A local session closed from the drawer: removeSession already dropped it from
+        // [sessions], so the indexOf below would return -1 and skip the refresh. Its distro
+        // was captured in closeSession, and its process has now exited here, so refresh it
+        // now and update the widget once the background scan has written the new size.
+        closedLocalDistros.remove(finishedSession)?.let { distro ->
+            DistroInstaller(applicationContext).refreshSizeCache(distro) {
+                runOnUiThread {
+                    RedTermWidgetProvider.updateAll(applicationContext)
+                    reRenderDistroSizeIfOurs(distro)
+                }
+            }
+        }
         val idx = sessions.indexOf(finishedSession)
         if (idx < 0) return
         // Read before the session is dropped: this is the only place its descriptor is
@@ -2005,6 +2029,18 @@ class TerminalActivity : AppCompatActivity() {
             -1
         }
         sessionModel.removeSession(idx)
+
+        // A distro session is where packages get installed, so when its process exits the
+        // rootfs may have grown: refresh that distro's size cache, or Home, settings and
+        // the widget keep showing the pre-session figure until the next session start.
+        (descriptor as? SessionDescriptor.Local)?.let { local ->
+            DistroInstaller(applicationContext).refreshSizeCache(local.distro) {
+                runOnUiThread {
+                    RedTermWidgetProvider.updateAll(applicationContext)
+                    reRenderDistroSizeIfOurs(local.distro)
+                }
+            }
+        }
 
         // A session we closed on purpose is not a session that failed.
         //
@@ -2188,7 +2224,14 @@ class TerminalActivity : AppCompatActivity() {
      * Bounded by the number of sessions in flight and consumed on the exit that follows
      * each one, so it cannot grow and cannot mask a later genuine failure.
      */
-    private val deliberatelyClosed = HashSet<String>()
+     private val deliberatelyClosed = HashSet<String>()
+
+     /**
+      * Distro of a local session closed from the drawer, keyed by the session. Its process is
+      * killed by removeSession before its exit callback can find it in [sessions], so the distro
+      * is captured here and the size cache refreshed in handleSessionFinished instead.
+      */
+     private val closedLocalDistros = HashMap<TerminalSession, String>()
 
     /**
      * The connecting overlay. Built against the drawer so the scrim also covers the
@@ -2412,8 +2455,10 @@ class TerminalActivity : AppCompatActivity() {
 
     private fun closeSession(index: Int) {
         if (sessions.size <= 1) return
-        sessionModel.descriptorFor(sessions.getOrNull(index))?.let {
-            deliberatelyClosed.add(it.id)
+        val descriptor = sessionModel.descriptorFor(sessions.getOrNull(index))
+        descriptor?.let { deliberatelyClosed.add(it.id) }
+        (descriptor as? SessionDescriptor.Local)?.let { local ->
+            sessions.getOrNull(index)?.let { closedLocalDistros[it] = local.distro }
         }
         sessionModel.removeSession(index)
         if (currentIndex >= 0) {
