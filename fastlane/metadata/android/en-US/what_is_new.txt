@@ -1,0 +1,11 @@
+RedTerm 2.7.0
+
+Added
+- Android Shell carries the SSH client: ssh and ssh-keygen (the same self-contained binaries the SSH feature ships) are now part of the device shell's toolkit, so they run as ordinary commands in the shell. They come from assets already in the APK, so there is nothing to download.
+- Android Shell carries the mosh client: redterm-mosh (the mosh client the app already runs for mosh sessions) is now part of the device shell's toolkit with a mosh wrapper, so you can open a mosh connection from the shell: mosh <ip> <port> with the session key set in the environment (MOSH_KEY).
+- Five new distributions: Azure, CentOS, Red Hat, Photon and Wolfi.
+
+Fixed
+- Distro repository handling (Debian, Ubuntu, Kali, Fedora, Rocky, AlmaLinux, openSUSE, Oracle, CentOS, Azure, Red Hat) no longer parks the image's own repository files and writes a minimal stand-in, which was dropping the distribution's sub-repositories (extras, devel, addons, ...). RedTerm now restores any an older build parked and runs dnf against the image's shipped set.
+- Oracle's SELinux package exclusion is cleared so the whole tree transacts, and Fedora gets one verified mirror so the flaky metalink stops spamming 404s. The openSUSE cache repair is now one-shot instead of running on every start.
+- Distro size reporting shows the real on-disk size (re-scanned when a session exits) instead of a stale number.
