@@ -7,7 +7,8 @@
 # proven by audit.sh, so this script is for the "verify the pinned sources still match"
 # path and for a future route-(a) rebuild: it downloads each `sources[].url`, checks the
 # pinned `tarball_sha256`, and (with --build) invokes the `native/build-*.sh` that turns
-# the source into the blobs.
+# the source into the blobs. With --build it also exports REDTERM_SOURCES_DIR, so a build
+# script that supports it compiles the verified artifacts instead of re-downloading them.
 #
 # Usage: tools/fdroid/fetch-sources.sh [--build] [--lock PATH] [--out DIR]
 #   --build   after verifying, run each source's `build:` script
@@ -114,6 +115,11 @@ done < "$OUT/.fetch-plan"
 
 if [ "$DO_BUILD" -eq 1 ]; then
   echo "==> running each source's build script (route a)"
+  # The build scripts may seed their sources from the verified artifacts: when
+  # REDTERM_SOURCES_DIR is set, a tarball they would otherwise re-download is
+  # taken from the copy this script just checked against the lock digest, so
+  # the compiled bytes are the verified bytes.
+  export REDTERM_SOURCES_DIR="$OUT"
   awk -F'|' 'NF>=5 && $5!="" {print $5}' "$OUT/.fetch-plan" | sort -u | while read -r script; do
     echo "    $script"
     bash "$REPO_ROOT/$script"

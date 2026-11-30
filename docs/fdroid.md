@@ -55,11 +55,12 @@ tools/fdroid/audit.sh
 # fetch + verify the pinned sources (and rebuild from source)
 tools/fdroid/fetch-sources.sh --build
 
-# build the recipe the way F-Droid does: in an fdroiddata checkout (the toolchain
-# builds from `metadata/<appid>.yml` there; it does not pick up a recipe from this
-# repo's root, and the ignored `.fdroid/` workspace is only for local drafts)
-git clone --depth 1 https://gitlab.com/fdroid/fdroiddata
-cd fdroiddata
-cp <the recipe> metadata/com.redtermapp.yml
+# build the recipe the way F-Droid does: in an fdroiddata checkout that carries the
+# recipe — the toolchain builds from `metadata/<appid>.yml` there, and it does not
+# pick up a recipe from this repo's root (the ignored `.fdroid/` workspace is only for
+# local drafts; the authoritative recipe lives on the MR's branch / in fdroiddata)
+git clone --depth 1 -b com.redtermapp https://gitlab.com/qasimali9263/fdroiddata fdroiddata-work
+cd fdroiddata-work        # metadata/com.redtermapp.yml + metadata/com.redtermapp/ are already on that branch
 fdroid build -v com.redtermapp
+# after the MR merges: `git clone --depth 1 https://gitlab.com/fdroid/fdroiddata` works instead
 ```
