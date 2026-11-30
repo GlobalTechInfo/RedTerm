@@ -133,6 +133,18 @@ apidir_for() {
     esac
 }
 
+# Reuse a tarball that tools/fdroid/fetch-sources.sh --build already fetched and
+# verified against the lock digest, instead of re-downloading one. No-op (returns
+# 1) when the verified copy is absent, so the caller falls back to its own fetch.
+seed_verified() {
+    [ -n "${REDTERM_SOURCES_DIR:-}" ] || return 1
+    local name="$1" base="$2" dest="$3"
+    local src="$REDTERM_SOURCES_DIR/$name/$base"
+    [ -f "$src" ] || return 1
+    cp -f "$src" "$dest"
+    echo "   $name: reusing fetch-verified artifact"
+}
+
 fetch_sources() {
     mkdir -p "$WORK"
     if [ "${CLEAN:-0}" != 0 ]; then
@@ -142,8 +154,9 @@ fetch_sources() {
     fi
     if [ ! -d "$WORK/openssl-$OPENSSL_VERSION" ]; then
         echo ">> fetching OpenSSL $OPENSSL_VERSION"
-        curl -sSL --retry 3 -o "$WORK/openssl.tar.gz" \
-            "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
+        seed_verified openssl "openssl-$OPENSSL_VERSION.tar.gz" "$WORK/openssl.tar.gz" ||
+            curl -sSL --retry 3 -o "$WORK/openssl.tar.gz" \
+                "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
         sha256sum "$WORK/openssl.tar.gz"
         tar xzf "$WORK/openssl.tar.gz" -C "$WORK"
     fi
@@ -151,8 +164,9 @@ fetch_sources() {
         echo ">> fetching OpenSSH $OPENSSH_VERSION"
         # 9.9p2 -> V_9_9_P2
         local tag="V_$(printf '%s' "$OPENSSH_VERSION" | sed 's/p/_P/; s/\./_/g')"
-        curl -sSL --retry 3 -o "$WORK/openssh.tar.gz" \
-            "https://github.com/openssh/openssh-portable/archive/refs/tags/$tag.tar.gz"
+        seed_verified openssh "$tag.tar.gz" "$WORK/openssh.tar.gz" ||
+            curl -sSL --retry 3 -o "$WORK/openssh.tar.gz" \
+                "https://github.com/openssh/openssh-portable/archive/refs/tags/$tag.tar.gz"
         sha256sum "$WORK/openssh.tar.gz"
         tar xzf "$WORK/openssh.tar.gz" -C "$WORK"
         local extracted

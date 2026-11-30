@@ -1,0 +1,225 @@
+# RedTerm F-Droid provenance lock (route b: keep the pre-built blobs + scanignore + prove them).
+#
+# This is the single source of truth for every native blob shipped in the RedTerm APK.
+# The authoritative F-Droid build recipe lives in f-droid/fdroiddata (metadata/com.redtermapp.yml);
+# it references this lock to justify its `scanignore` entries. A reviewer (or the F-Droid
+# build) verifies each blob's SHA256 against `blobs:` below and each upstream source against
+# the source-tarball SHA256 where pinned. This lock and the app it describes travel together;
+# it is regenerated at each release.
+#
+# The APK's `lib/<abi>/*` entries come from `app/src/main/jniLibs/<abi>/` and its
+# `assets/<...>` entries from `app/src/main/assets/<...>`; the `path` below is the in-tree
+# source path. SHA256s are computed from the source files at `commit`, which are byte-identical
+# to the blobs packaged into the release APK.
+#
+# Consumed by: tools/fdroid/audit.sh (asserts every source blob matches) and the F-Droid
+# recipe (provenance pointer). Schema: redterm/fdroid-sources-lock/v1.
+
+schema: redterm/fdroid-sources-lock/v1
+release: "2.7.0"
+version_code: 11
+commit: aa9527b8779bc9dbda273856a6fa4ce606361b4f
+
+# Upstream sources: what each native blob is built from.
+sources:
+  - name: openssh
+    version: "10.6p2"
+    license: BSD-3-Clause
+    url: https://github.com/openssh/openssh-portable/archive/refs/tags/V_10_6_P2.tar.gz
+    tarball_sha256: c93873149687f9c80226dced4a4588ad7d0ad1bcd0b3220b0bb155ac836e8719
+    build: native/build-openssh.sh
+  - name: openssl
+    version: "4.1.0"
+    license: Apache-2.0
+    url: https://github.com/openssl/openssl/releases/download/openssl-4.1.0/openssl-4.1.0.tar.gz
+    tarball_sha256: 50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd
+    build: native/build-openssh.sh
+  - name: mosh
+    version: "1.4.0"
+    license: BSD-3-Clause
+    url: https://github.com/mobile-shell/mosh/releases/download/mosh-1.4.0/mosh-1.4.0.tar.gz
+    tarball_sha256: 872e4b134e5df29c8933dff12350785054d2fd2839b5ae6b5587b14db1465ddd
+    build: native/build-mosh.sh
+  - name: protobuf
+    version: "36.2"
+    license: BSD-3-Clause
+    url: https://github.com/protocolbuffers/protobuf/releases/download/v36.2/protobuf-36.2.tar.gz
+    tarball_sha256: 3d9642a662d10e68ebae5e53f14dcce5105684212d5078f8e0d47d1ab3ae6b64
+    build: native/build-mosh.sh
+  - name: nettle
+    version: "4.0"
+    license: LGPL-2.1-or-later
+    url: https://ftp.gnu.org/gnu/nettle/nettle-4.0.tar.gz
+    tarball_sha256: 3addbc00da01846b232fb3bc453538ea5468da43033f21bb345cb1e9073f5094
+    build: native/build-mosh.sh
+  - name: proot
+    version: "3c6aa6f8ec7a3bb6dd7b5f694d065b34ff89dec1"
+    license: GPL-3.0-or-later
+    url: https://github.com/termux/proot
+    git_commit: 3c6aa6f8ec7a3bb6dd7b5f694d065b34ff89dec1
+    build: native/build-proot.sh
+    depends_on:
+      - name: talloc
+        version: "2.5.0"
+        license: GPL-3.0-or-later
+        url: https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz
+        tarball_sha256: 912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007
+  - name: busybox
+    version: "1.36.1"
+    license: GPL-2.0-or-later
+    url: https://busybox.net/downloads/busybox-1.36.1.tar.bz2
+    tarball_sha256: b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314
+    build: native/build-device-toolkit.sh
+  - name: bash
+    version: "5.2"
+    license: GPL-3.0-or-later
+    url: https://ftp.gnu.org/gnu/bash/bash-5.2.tar.gz
+    tarball_sha256: a139c166df7ff4471c5e0733051642ee5556c1cc8a4a78f145583c5c81ab32fb
+    build: native/build-device-toolkit.sh
+    note: no pinned tarball SHA256 in the build script
+  - name: redterm-api
+    license: GPL-3.0-or-later
+    source: in-repo (native/redterm-api/redterm-api.c)
+    build: native/build-redterm-api.sh
+    note: RedTerm's own guest-side termux:API helper
+  - name: xz-utils
+    license: GPL-2.0-or-later
+    note: aarch64 dynamic build (NDK r29, Android 24) for the distro backup/restore; a single checked-in xz binary + liblzma.so.5
+  - name: libfakeuid
+    license: GPL-3.0-or-later
+    note: RedTerm's root-compat fakeuid shim; a checked-in static .so
+
+# Every native file shipped in the APK. `path` is the in-tree source path (app/src/main/...),
+# `sha256` is that file's hash at `commit`, `built_from` is the `sources[].name`.
+blobs:
+  - path: jniLibs/arm64-v8a/libproot.so
+    sha256: ca5010ef223f8895b62c9869418e0a0eb7fafb90ce3764458f4b0b33e90cc809
+    built_from: proot
+  - path: jniLibs/armeabi-v7a/libproot.so
+    sha256: c479872e1016f0fc49f626bd77a2a9646c34d037333c835c7c2d326a2a03b4d2
+    built_from: proot
+  - path: jniLibs/x86/libproot.so
+    sha256: cae99185bbbe2679f18e0639f0e5df2ba844bca1d1581cab94cc150507c526d6
+    built_from: proot
+  - path: jniLibs/x86_64/libproot.so
+    sha256: c6e886618a1f232408959e06833927ca680661bb29d44e51426a6fe5a11aeee3
+    built_from: proot
+  - path: jniLibs/arm64-v8a/libproot-loader.so
+    sha256: be8635349125a2ad645269ac7c095db5cea104fa1bf03719cc5a9677e010e629
+    built_from: proot
+  - path: jniLibs/armeabi-v7a/libproot-loader.so
+    sha256: 910540510a0247d1ff074fcbfe9f8f79de12805acdfc2bc15099364566b9224c
+    built_from: proot
+  - path: jniLibs/x86/libproot-loader.so
+    sha256: 5ad20b50aba083deeb51faf20b0a35b567951f2217ab0b71c00f5801d9f23ed7
+    built_from: proot
+  - path: jniLibs/x86_64/libproot-loader.so
+    sha256: 2c939a66673e1661208b04ce9f2536a214b4bc041a12ea870fdba21dbac580a0
+    built_from: proot
+  - path: jniLibs/arm64-v8a/libproot-loader32.so
+    sha256: 076a922de425c0e37ef0eaced1962b4bad3767aeb6d5a694600c386f2c1bea8c
+    built_from: proot
+  - path: jniLibs/x86_64/libproot-loader32.so
+    sha256: 5ad20b50aba083deeb51faf20b0a35b567951f2217ab0b71c00f5801d9f23ed7
+    built_from: proot
+  - path: jniLibs/arm64-v8a/libredtermmosh.so
+    sha256: d6bb319e5e08556600a912961035dee4f1add41536a4a2c0f1e298688f9100ae
+    built_from: mosh
+  - path: jniLibs/armeabi-v7a/libredtermmosh.so
+    sha256: e9a7f0628ed4fd331fb1444990a4520f626196996c150da9e84489a68280213a
+    built_from: mosh
+  - path: jniLibs/x86/libredtermmosh.so
+    sha256: 36f3432cba4d4a06d727961effee6dfd99e892e5037238a3d72fd2da4c6f6ed9
+    built_from: mosh
+  - path: jniLibs/x86_64/libredtermmosh.so
+    sha256: 3122f1df2dece9d53fad509c2dd528fe76d9b8c8ce8b0d7d46b0e8a38106b44e
+    built_from: mosh
+  - path: assets/ssh/aarch64/ssh
+    sha256: 9a5e8d93210d6a925cd314b72c5b0f1359c2fe3e412c0fa4dbcaf310a26e812f
+    built_from: openssh
+  - path: assets/ssh/aarch64/ssh-keygen
+    sha256: 67eabae751ff44851dd27b06464e72c88db49f18021ab9cce3c8ca4bc29cbcc7
+    built_from: openssh
+  - path: assets/ssh/armv7a/ssh
+    sha256: a49e40b2f4251edf76f4d3d70bda16c4cf2abdee93fc65a31816d1d5c27e6303
+    built_from: openssh
+  - path: assets/ssh/armv7a/ssh-keygen
+    sha256: fd39dc043e4afd40e51ae591f401c8701cbcec712beb90521b9b6a54eb588251
+    built_from: openssh
+  - path: assets/ssh/i686/ssh
+    sha256: 8f17f6eb95ce07a843c53b56a9f339e012199ed675281ea32980c080dbecc639
+    built_from: openssh
+  - path: assets/ssh/i686/ssh-keygen
+    sha256: 9cf18279519ef6c968fe57e4a54b9e052eea68322c1e37ab8f41f7369628118e
+    built_from: openssh
+  - path: assets/ssh/x86_64/ssh
+    sha256: 51a79a5b5d0e053ee5495edec71e096d0cd12def82366555d261a59ad1be1697
+    built_from: openssh
+  - path: assets/ssh/x86_64/ssh-keygen
+    sha256: f0310341dbd7c659105f8eeafee7234bb404b8db70439bc631a90115890ef2a4
+    built_from: openssh
+  - path: assets/mosh/aarch64/redterm-mosh
+    sha256: 87a2deb92b4165cc56b96490ca7cfdd2e6f7bffa557c21ba23b4dec579f04b44
+    built_from: mosh
+  - path: assets/mosh/armv7a/redterm-mosh
+    sha256: d678e885ac2238c45e14f703343a14c3281df6b850e9af8086bfd42918c2b8c7
+    built_from: mosh
+  - path: assets/mosh/i686/redterm-mosh
+    sha256: f07fa3afeccdb6ae3dc1b221313873ff9c6dd5e5dd9d666378ca5d6fe50c309b
+    built_from: mosh
+  - path: assets/mosh/x86_64/redterm-mosh
+    sha256: 4922f66ce3318f77b83537a85e2eab0250d59aaedf24c6732d8b204da7bc010c
+    built_from: mosh
+  - path: assets/redterm-api/aarch64/redterm-api
+    sha256: 97428ec34be8d4b59130fc25a2a3614c710cc3c85556e52e499fd9aea1ccdfa0
+    built_from: redterm-api
+  - path: assets/redterm-api/armv7a/redterm-api
+    sha256: 307861899995ae2c5469c68f2a045cf2442f815dbeb1259474bcd0f377971bca
+    built_from: redterm-api
+  - path: assets/redterm-api/i686/redterm-api
+    sha256: 5f83783ce94ea882a0f3dd800cade1927bd0ed6ea6c4bb61fee898ba9edf9393
+    built_from: redterm-api
+  - path: assets/redterm-api/x86_64/redterm-api
+    sha256: f84bc07b4bda07870d6d730a59ea45399b171aa7119f4f96e74977032887410d
+    built_from: redterm-api
+  - path: assets/device-shell/aarch64/bash
+    sha256: e70ba52310710238331af8ee17ccb933f67847c2cbcad4509695ae2212dffb8b
+    built_from: bash
+  - path: assets/device-shell/aarch64/busybox
+    sha256: 60225d67897249cf02d3f03ba2b76fa2fcb4fb8b7be383121379f81e6b6d33ab
+    built_from: busybox
+  - path: assets/device-shell/armv7a/bash
+    sha256: 1ec25ffab5c88f33235fcb3639eebbcff67ed57317bf3ea33fc9a1ac10059b1c
+    built_from: bash
+  - path: assets/device-shell/armv7a/busybox
+    sha256: 2b397783a0ccf0fa188e1c1819f596204416ed7f3ccc17dc50ef0d4c080efc27
+    built_from: busybox
+  - path: assets/device-shell/i686/bash
+    sha256: d420b54582615a9924fca4b9feef89e4bb4eae07d822222161e8d5be2371994d
+    built_from: bash
+  - path: assets/device-shell/i686/busybox
+    sha256: d6551a12b05765fdf912af6c314e96a6e9287b6a9df85180df0393565d61ac0e
+    built_from: busybox
+  - path: assets/device-shell/x86_64/bash
+    sha256: 3d7dfca18b7e43368b3f90c9e8b22a60956062c6109326d1b5433fde26c81ac3
+    built_from: bash
+  - path: assets/device-shell/x86_64/busybox
+    sha256: 4e25901daf6a15a00d5d4fd769196113be4b934e36e5b05155059d3283282056
+    built_from: busybox
+  - path: assets/xz/bin/xz
+    sha256: 9c061641652e478970da3f9c0b017f4546b3f91e308e5d0899ef7ff1d99c031f
+    built_from: xz-utils
+  - path: assets/xz/lib/liblzma.so.5
+    sha256: daa0cf43130e6aa1aa8239c4f0ec4d2fc34ccebc69e6f518b67556b6ab0d588b
+    built_from: xz-utils
+  - path: assets/root-compat/libfakeuid.so
+    sha256: 2e65f57dc376c92e86ad549e3c243c7f9c99519f2fff5af9cb546f4468c512ca
+    built_from: libfakeuid
+
+# Not in `blobs:`: `libtermux.so` (the APK's lib/<abi>/libtermux.so) is NOT a RedTerm build.
+# It is the jitpack terminal-view dependency, a FOSS library, merged into the APK at build
+# time (not in the in-tree jniLibs). It is a trusted FOSS dependency, covered by scanignore.
+external_dependencies:
+  - name: libtermux.so
+    origin: jitpack com.github.termux.termux-app:terminal-view:v0.118.3
+    license: Apache-2.0

@@ -20,6 +20,26 @@ TALLOC_VERSION="2.5.0"
 API=24
 PAGE_SIZE=16384
 
+# Reuse a source that tools/fdroid/fetch-sources.sh --build already fetched and
+# verified against the lock digest, instead of re-downloading (or re-cloning)
+# one. No-op (returns 1) when the verified copy is absent.
+seed_verified() {
+    [ -n "${REDTERM_SOURCES_DIR:-}" ] || return 1
+    local name="$1" base="$2" dest="$3"
+    local src="$REDTERM_SOURCES_DIR/$name/$base"
+    [ -f "$src" ] || return 1
+    cp -f "$src" "$dest"
+    echo "   $name: reusing fetch-verified artifact"
+}
+
+seed_verified_repo() {
+    [ -n "${REDTERM_SOURCES_DIR:-}" ] || return 1
+    local name="$1" dest="$2"
+    [ -d "$REDTERM_SOURCES_DIR/$name/.git" ] || return 1
+    git clone --quiet "$REDTERM_SOURCES_DIR/$name" "$dest"
+    echo "   $name: reusing fetch-verified checkout"
+}
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD_ROOT="$SCRIPT_DIR/build"
 OUTPUT_DIR="$SCRIPT_DIR/../app/src/main/jniLibs"
@@ -108,7 +128,11 @@ prepare_talloc_config() {
     echo "==> talloc $TALLOC_VERSION (generating config)"
     mkdir -p "$BUILD_ROOT"
     if [ ! -d "$src" ]; then
-        curl -fsSL "$TALLOC_URL" | tar xz -C "$BUILD_ROOT"
+        if seed_verified "talloc" "talloc-$TALLOC_VERSION.tar.gz" "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz"; then
+            tar xzf "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz" -C "$BUILD_ROOT"
+        else
+            curl -fsSL "$TALLOC_URL" | tar xz -C "$BUILD_ROOT"
+        fi
     fi
     (cd "$src" && rm -rf bin && \
         CC="$CC" \
@@ -166,7 +190,7 @@ build_proot() {
     local tls_ldflags=""
     [ -n "$TLS_SCRIPT" ] && tls_ldflags=" -Wl,-T$TLS_SCRIPT"
     if [ ! -d "$work/proot" ]; then
-        git clone "$PROOT_REPO" "$work/proot"
+        seed_verified_repo "proot" "$work/proot" || git clone "$PROOT_REPO" "$work/proot"
     fi
     (
         cd "$work/proot"

@@ -59,12 +59,27 @@ BASH_VERSION=5.2
 BUSYBOX_TAR="$WORK/busybox-$BUSYBOX_VERSION.tar.bz2"
 BASH_TAR="$WORK/bash-$BASH_VERSION.tar.gz"
 
+# Reuse a tarball that tools/fdroid/fetch-sources.sh --build already fetched and
+# verified against the lock digest, instead of re-downloading (and re-trusting) a
+# second copy. $REDTERM_SOURCES_DIR/<name>/<basename>. No-op (returns 1) when the
+# verified copy is absent, so the caller falls back to its own download.
+seed_verified() {
+    [ -n "${REDTERM_SOURCES_DIR:-}" ] || return 1
+    local name="$1" base="$2" dest="$3"
+    local src="$REDTERM_SOURCES_DIR/$name/$base"
+    [ -f "$src" ] || return 1
+    cp -f "$src" "$dest"
+    echo "   $name: reusing fetch-verified artifact"
+}
+
 # Pinned sources with the checksums published beside them, so a mirror that
 # moves a file is noticed here rather than in a session that runs a bash
 # somebody else built.
-curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2" -o "$BUSYBOX_TAR"
+seed_verified busybox "busybox-$BUSYBOX_VERSION.tar.bz2" "$BUSYBOX_TAR" ||
+  curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2" -o "$BUSYBOX_TAR"
 curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2.sha256" -o "$BUSYBOX_TAR.sha"
-curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz" -o "$BASH_TAR"
+seed_verified bash "bash-$BASH_VERSION.tar.gz" "$BASH_TAR" ||
+  curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz" -o "$BASH_TAR"
 curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz.sig" -o "$BASH_TAR.sha" 2>/dev/null || true
 
 verify() {
