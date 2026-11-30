@@ -9,4 +9,6 @@ Included:
 * Backup and restore of a whole distribution to shared storage, so a distribution survives reinstalling the app.
 * Recording of terminal sessions, disk usage, package updates, base image updates and an in-app log for diagnosing problems.
 
-No root, no cloud account and no data leaving your device.
+No root, no account, no telemetry: the only data that leaves the device is what you send
+it — distribution images download from a single pinned public source, and SSH or mosh
+sessions connect to the server you choose.

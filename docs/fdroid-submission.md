@@ -28,8 +28,10 @@ In your fork, create a branch named after the app id (`com.redtermapp`) with:
 - `metadata/com.redtermapp/en-US/summary.txt` — the app summary (the translatable
   form; **not** an inline `Summary:` field in the .yml).
 
-The working draft is also kept in this repo at `.fdroid/com.redtermapp.yml`
-(gitignored).
+The authoritative recipe lives on the GitLab fork's `com.redtermapp` branch
+(`metadata/com.redtermapp.yml` + `metadata/com.redtermapp/en-US/summary.txt`),
+and locally in the RedTerm repo at `.fdroid/com.redtermapp.yml` — a gitignored
+workspace, so a fresh clone does not contain it; read the MR's branch instead.
 
 Key recipe facts for the current build:
 

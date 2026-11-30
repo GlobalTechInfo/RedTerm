@@ -25,14 +25,14 @@ sources:
   - name: openssh
     version: "10.6p2"
     license: BSD-3-Clause
-    url: https://github.com/openssh/openssh-portable/archive/refs/tags/10.6p2.tar.gz
-    tarball_sha256: 50c17bc565279085a148a2e334326e8472751e18890e62f814826234e84f4244
+    url: https://github.com/openssh/openssh-portable/archive/refs/tags/V_10_6_P2.tar.gz
+    tarball_sha256: c93873149687f9c80226dced4a4588ad7d0ad1bcd0b3220b0bb155ac836e8719
     build: native/build-openssh.sh
   - name: openssl
     version: "4.1.0"
     license: Apache-2.0
     url: https://github.com/openssl/openssl/releases/download/openssl-4.1.0/openssl-4.1.0.tar.gz
-    tarball_sha256: 8b8f18a2e6e98b4100a27e5770b947e30cbda7d844476c311c3a818332a214e7
+    tarball_sha256: 50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd
     build: native/build-openssh.sh
   - name: mosh
     version: "1.4.0"
@@ -63,17 +63,18 @@ sources:
         version: "2.5.0"
         license: GPL-3.0-or-later
         url: https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz
-        tarball_sha256: c938733488872103e583f3621a2e525b66b49b124e4207f30f1f56e3259d7c5a
+        tarball_sha256: 912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007
   - name: busybox
     version: "1.36.1"
     license: GPL-2.0-or-later
     url: https://busybox.net/downloads/busybox-1.36.1.tar.bz2
-    tarball_sha256: 121f6cb379d85f5c647644a2699d374125814504268f92a6c200f54d003a4464
+    tarball_sha256: b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314
     build: native/build-device-toolkit.sh
   - name: bash
     version: "5.2"
     license: GPL-3.0-or-later
     url: https://ftp.gnu.org/gnu/bash/bash-5.2.tar.gz
+    tarball_sha256: a139c166df7ff4471c5e0733051642ee5556c1cc8a4a78f145583c5c81ab32fb
     build: native/build-device-toolkit.sh
     note: no pinned tarball SHA256 in the build script
   - name: redterm-api

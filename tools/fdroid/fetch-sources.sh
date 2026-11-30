@@ -31,10 +31,13 @@ while [ $# -gt 0 ]; do
 done
 mkdir -p "$OUT"
 
-# Emit one line per fetchable source: "<name>\t<url>\t<sha256-or->\t<git_commit-or->\t<build-or->"
-# A source with a `url` + `tarball_sha256` is fetched with curl + verified; a source with a
-# `git_commit` is cloned + checked out; a source with a `build:` but no url is in-repo.
-python3 - "$LOCK" <<'PY'
+# Emit one line per fetchable source: "<name>|<url>|<sha256-or->|<git_commit-or->|<build-or->"
+# Pipe-separated (not tab): bash `read` collapses runs of tab delimiters, so an
+# empty column would shift the later fields right. A source with a `url` +
+# `tarball_sha256` is fetched with curl + verified; a source with a `git_commit`
+# is cloned + checked out; a source with a `build:` but no url is in-repo (its
+# build script still belongs in the plan so --build can run it).
+python3 - "$LOCK" > "$OUT/.fetch-plan" <<'PY'
 import sys, re
 lock = sys.argv[1]
 out = []          # [name, url, sha, git_commit, build]
@@ -70,16 +73,15 @@ for line in open(lock, encoding="utf-8"):
                 else:
                     cur[2] = val.lower()
 for name, url, sha, gitc, build in out:
-    if url or gitc:
-        print(f"{name}\t{url}\t{sha}\t{gitc}\t{build}")
+    if url or gitc or build:
+        print("|".join([name, url, sha, gitc, build]))
 PY
-> "$OUT/.fetch-plan"
 
 echo "fetch-plan (name / url / sha256-or-blank):"
 cat "$OUT/.fetch-plan"
 
 fail=0
-while IFS=$'\t' read -r name url sha gitc build; do
+while IFS='|' read -r name url sha gitc build; do
   [ -n "$name" ] || continue
   if [ -n "$url" ] && [ -n "$gitc" ]; then
     echo "==> $name: git clone $url @ $gitc"
@@ -112,7 +114,7 @@ done < "$OUT/.fetch-plan"
 
 if [ "$DO_BUILD" -eq 1 ]; then
   echo "==> running each source's build script (route a)"
-  awk -F'\t' 'NF>=5 && $5!="" {print $5}' "$OUT/.fetch-plan" | sort -u | while read -r script; do
+  awk -F'|' 'NF>=5 && $5!="" {print $5}' "$OUT/.fetch-plan" | sort -u | while read -r script; do
     echo "    $script"
     bash "$REPO_ROOT/$script"
   done

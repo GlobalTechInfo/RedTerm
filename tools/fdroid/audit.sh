@@ -60,6 +60,33 @@ for line in open(lock_path, encoding="utf-8"):
         cur = None
 
 problems = 0
+
+# A lock with no parsed blob entries would pass trivially; that is a parse
+# failure (or an emptied lock), not a clean audit.
+if not blobs:
+    print("audit: lock contains no blob entries — refusing to pass")
+    sys.exit(1)
+
+# Inventory guarantee: every file under an audited directory must be listed in
+# the lock. Without this, a new blob dropped alongside the locked ones is never
+# examined — every listed hash matches and the audit exits clean.
+audit_dirs = sorted({os.path.dirname(b["path"]) or "." for b in blobs})
+listed = {b["path"] for b in blobs}
+unlisted = []
+for d in audit_dirs:
+    full = os.path.join(prefix, d)
+    if not os.path.isdir(full):
+        continue
+    for root, _dirs, files in os.walk(full):
+        for f in files:
+            rel = os.path.relpath(os.path.join(root, f), prefix).replace(os.sep, "/")
+            if rel not in listed:
+                unlisted.append(rel)
+if unlisted:
+    problems += len(unlisted)
+    for u in unlisted:
+        print(f"  UNLISTED  {u}")
+
 for b in blobs:
     p = os.path.join(prefix, b["path"])
     if not os.path.isfile(p):

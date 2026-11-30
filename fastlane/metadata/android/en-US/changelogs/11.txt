@@ -1,0 +1,4 @@
+- Android Shell now carries the SSH client: ssh and ssh-keygen run as ordinary commands from APK assets — nothing to download.
+- Android Shell carries the mosh client: mosh <ip> <port> from the shell (session key in MOSH_KEY).
+- Five new distributions: Azure, CentOS, Red Hat, Photon and Wolfi.
+- Fixed distro repository handling: Debian, Ubuntu, Kali, Fedora, Rocky, AlmaLinux, openSUSE, Oracle and CentOS keep their own sub-repositories (extras, devel, addons) instead of a minimal stand-in.
