@@ -34,12 +34,13 @@ removing cached sources means they must be fetched again for a local source buil
 ## Route
 
 RedTerm ships pre-built native blobs (the `jniLibs/*.so` + `assets/{ssh,mosh,redterm-api,
-device-shell}` trees) and keeps them in the APK rather than rebuilding them inside the
-F-Droid build. The xz + liblzma pair is the exception: it is built from source
-(xz-utils 5.8.3) by `native/build-xz.sh` on the F-Droid buildfarm, with the checked-in
-pair as the local-build stand-in. The recipe therefore `scanignore`s those blobs and
-proves each one through `tools/fdroid-sources.lock`. Every blob is FOSS; `libtermux.so`
-is the jitpack `terminal-view` dependency, a trusted external. The lock lists all of it.
+device-shell,xz}` trees) and keeps them in the APK for local builds. The F-Droid
+buildfarm recipe does not use the committed trees: its `build:` section runs
+`native/*.sh` and rebuilds every native tree from source (route a), and
+`scandelete:` keeps the scanner off the rebuilt trees; the checked-in blobs are
+the local-build stand-ins, proven through `tools/fdroid-sources.lock`. Every blob
+is FOSS; `libtermux.so` is the jitpack `terminal-view` dependency, a trusted
+external. The lock lists all of it.
 
 ## The Tethered Network Services tag
 

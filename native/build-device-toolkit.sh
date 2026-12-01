@@ -50,12 +50,15 @@ TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 
 [ ${#ARCHES[@]} -gt 0 ] || ARCHES=(aarch64 armv7a x86_64 i686)
 
-WORK="${TMPDIR:-/tmp}/redterm-toolkit"
+WORK="${TMPDIR:-/tmp}/redterm-toolkit.$$"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 
 BUSYBOX_VERSION=1.36.1
 BASH_VERSION=5.2
+# Pinned in tools/fdroid-sources.lock; enforced on download (the .sig is a
+# GPG signature and is checked best-effort only when the key is available).
+BASH_SHA256="a139c166df7ff4471c5e0733051642ee5556c1cc8a4a78f145583c5c81ab32fb"
 BUSYBOX_TAR="$WORK/busybox-$BUSYBOX_VERSION.tar.bz2"
 BASH_TAR="$WORK/bash-$BASH_VERSION.tar.gz"
 
@@ -78,8 +81,12 @@ seed_verified() {
 seed_verified busybox "busybox-$BUSYBOX_VERSION.tar.bz2" "$BUSYBOX_TAR" ||
   curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2" -o "$BUSYBOX_TAR"
 curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2.sha256" -o "$BUSYBOX_TAR.sha"
-seed_verified bash "bash-$BASH_VERSION.tar.gz" "$BASH_TAR" ||
+seed_verified bash "bash-$BASH_VERSION.tar.gz" "$BASH_TAR" || {
   curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz" -o "$BASH_TAR"
+  got="$(sha256sum "$BASH_TAR" | awk '{print $1}')"
+  echo "   bash-$BASH_VERSION.tar.gz  sha256 $got (pin $BASH_SHA256)"
+  [ "$got" = "$BASH_SHA256" ] || { echo "!! bash tarball digest mismatch; refusing to build" >&2; exit 1; }
+}
 curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz.sig" -o "$BASH_TAR.sha" 2>/dev/null || true
 
 verify() {

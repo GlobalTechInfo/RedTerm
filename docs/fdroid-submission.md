@@ -87,6 +87,16 @@ scripts' farm dependencies:
 - `build-device-toolkit.sh` — busybox 1.36.1 ships only as `.tar.bz2` → the
   `sudo:` block installs `bzip2`. (Its ELF-arch gate already uses the NDK
   `llvm-readelf`, not the purged host `file`.)
+- `build-mosh.sh` — builds the protobuf-lite runtime with `cmake` and finds
+  nettle through `pkg-config` (it hard-checks for it) → the `sudo:` block
+  installs `cmake` and `pkg-config`. Its host `protoc` is fetched by the
+  script itself (pinned + digest-checked); no host protoc is needed.
+
+Every builder enforces the lock's source digests on its download path
+(OpenSSL/OpenSSH pinned, bash pinned, busybox via its published `.sha256`,
+xz via its pinned sha), so the farm's on-the-spot `curl` fetches are
+provenance-safe; `tools/fdroid/fetch-sources.sh` seeding
+(`REDTERM_SOURCES_DIR`) remains the faster optional pre-fetch.
 
 Everything else is farm-native: x86_64 clang (no qemu), `$(nproc)`, `curl`,
 `python3` (the OpenSSH fix scripts).
@@ -107,7 +117,7 @@ Builds:
       - app/src/main/assets/xz/
     sudo:
       - apt-get update
-      - apt-get install -y gawk bzip2
+      - apt-get install -y gawk bzip2 cmake pkg-config
     build:
       - cd ..
       - ./native/build-proot.sh --all --ndk "$$NDK$$"
@@ -179,8 +189,9 @@ new MR instead of 59888.
 # verify the blobs still match the lock
 tools/fdroid/audit.sh
 
-# fetch + verify the pinned sources (and rebuild from source)
-tools/fdroid/fetch-sources.sh --build
+# fetch + verify the pinned sources (and rebuild from source; the builders
+# need an NDK, passed as --ndk or via ANDROID_NDK_ROOT)
+tools/fdroid/fetch-sources.sh --build --ndk /path/to/android-ndk
 
 # test the recipe the way F-Droid will: in an fdroiddata checkout that
 # carries the recipe (the authoritative recipe lives on the MR's branch)

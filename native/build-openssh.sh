@@ -27,16 +27,17 @@ set -euo pipefail
 OPENSSL_VERSION="4.1.0"
 OPENSSH_VERSION="10.6p2"
 
-# Provenance of the shipped binaries, recorded rather than enforced.
+# Source digests (tools/fdroid-sources.lock). Enforced on download: a changed
+# or re-tagged upstream archive must not reach compilation of a signed build.
+# Bumping a version is a pin edit here and in the lock.
+OPENSSL_SHA256="50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd"
+OPENSSH_SHA256="c93873149687f9c80226dced4a4588ad7d0ad1bcd0b3220b0bb155ac836e8719"
+
+# Provenance of the shipped binaries, enforced at download.
 #
-# These are the tarballs the binaries in app/src/main/assets/ssh/ were built from.
-# They are printed after every fetch so a rebuild can be compared against what is
-# committed, which is the useful half of a checksum: an enforced one that fails on a
-# re-tagged upstream archive would block a legitimate rebuild, and these upstream
-# artifacts are outside this repository's control.
-#
-#   openssl-4.1.0.tar.gz  sha256 50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd
-#   V_10_6_P2.tar.gz      sha256 c93873149687f9c80226dced4a4588ad7d0ad1bcd0b3220b0bb155ac836e8719
+# These are the tarballs the binaries in app/src/main/assets/ssh/ were built
+# from. Every download is checked against the pins before compilation; the
+# seed path is already lock-verified by tools/fdroid/fetch-sources.sh.
 #
 # Nothing else is needed to reproduce them: this script, the NDK, and network access
 # to github.com for those two files.
@@ -145,6 +146,14 @@ seed_verified() {
     echo "   $name: reusing fetch-verified artifact"
 }
 
+# Enforce a pinned source digest (the lock value) and print it for the record.
+check_sha() {
+    local base="$1" want="$2" got
+    got="$(sha256sum "$WORK/$base" | awk '{print $1}')"
+    echo "   $base  sha256 $got (pin $want)"
+    [ "$got" = "$want" ] || { echo "!! $base digest mismatch; refusing to build" >&2; exit 1; }
+}
+
 fetch_sources() {
     mkdir -p "$WORK"
     if [ "${CLEAN:-0}" != 0 ]; then
@@ -154,20 +163,22 @@ fetch_sources() {
     fi
     if [ ! -d "$WORK/openssl-$OPENSSL_VERSION" ]; then
         echo ">> fetching OpenSSL $OPENSSL_VERSION"
-        seed_verified openssl "openssl-$OPENSSL_VERSION.tar.gz" "$WORK/openssl.tar.gz" ||
+        seed_verified openssl "openssl-$OPENSSL_VERSION.tar.gz" "$WORK/openssl.tar.gz" || {
             curl -sSL --retry 3 -o "$WORK/openssl.tar.gz" \
                 "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
-        sha256sum "$WORK/openssl.tar.gz"
+            check_sha "openssl-$OPENSSL_VERSION.tar.gz" "$OPENSSL_SHA256"
+        }
         tar xzf "$WORK/openssl.tar.gz" -C "$WORK"
     fi
     if [ ! -d "$WORK/openssh-portable-$OPENSSH_VERSION" ]; then
         echo ">> fetching OpenSSH $OPENSSH_VERSION"
         # 9.9p2 -> V_9_9_P2
         local tag="V_$(printf '%s' "$OPENSSH_VERSION" | sed 's/p/_P/; s/\./_/g')"
-        seed_verified openssh "$tag.tar.gz" "$WORK/openssh.tar.gz" ||
+        seed_verified openssh "$tag.tar.gz" "$WORK/openssh.tar.gz" || {
             curl -sSL --retry 3 -o "$WORK/openssh.tar.gz" \
                 "https://github.com/openssh/openssh-portable/archive/refs/tags/$tag.tar.gz"
-        sha256sum "$WORK/openssh.tar.gz"
+            check_sha "$tag.tar.gz" "$OPENSSH_SHA256"
+        }
         tar xzf "$WORK/openssh.tar.gz" -C "$WORK"
         local extracted
         extracted="$(find "$WORK" -maxdepth 1 -type d -name 'openssh-portable-*' | head -1)"

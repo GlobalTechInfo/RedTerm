@@ -23,8 +23,10 @@ set -euo pipefail
 
 # XZ 5.8.3, verified 2026-12. tukaani.org is the canonical upstream
 # host (matches tools/fdroid-sources.lock; the GitHub mirror 404s).
-XZURL="${XZURL:-https://www.tukaani.org/xz/xz-5.8.3.tar.gz}"
-XZ_SHA256="${XZ_SHA256:-3d3a1b973af218114f4f889bbaa2f4c037deaae0c8e815eec381c3d546b974a0}"
+# Pinned, not overridable: a signed build must build exactly what the lock
+# pins. Bumping the version is an edit to these constants (lock with them).
+XZURL="https://www.tukaani.org/xz/xz-5.8.3.tar.gz"
+XZ_SHA256="3d3a1b973af218114f4f889bbaa2f4c037deaae0c8e815eec381c3d546b974a0"
 
 # Same invocation as the sibling builds: ./native/build-xz.sh --all --ndk <path>
 # --all selects every ABI this build ships (for xz: aarch64 only —
@@ -66,7 +68,7 @@ SYSROOT="$TOOLCHAIN/sysroot"
 TARGET="aarch64-linux-android24"
 JOBS="$(nproc)"
 
-WORK="${TMPDIR:-/tmp}/redterm-xz"
+WORK="${TMPDIR:-/tmp}/redterm-xz.$$"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 cd "$WORK"
@@ -160,6 +162,12 @@ done
 
 DEST="$REPO_ROOT/app/src/main/assets/xz"
 mkdir -p "$DEST/bin" "$DEST/lib"
-cp "$OUT/xz" "$DEST/bin/xz"
-cp "$OUT/liblzma.so.5" "$DEST/lib/liblzma.so.5"
+# Publish the pair atomically: stage both, then rename. An interrupt between
+# the two copies must leave the previously validated pair in place, never a
+# mixed one (the app loads bin/xz against lib/liblzma.so.5 as a unit).
+rm -f "$DEST/bin/xz.tmp" "$DEST/lib/liblzma.so.5.tmp"
+cp "$OUT/xz" "$DEST/bin/xz.tmp"
+cp "$OUT/liblzma.so.5" "$DEST/lib/liblzma.so.5.tmp"
+mv -f "$DEST/bin/xz.tmp" "$DEST/bin/xz"
+mv -f "$DEST/lib/liblzma.so.5.tmp" "$DEST/lib/liblzma.so.5"
 echo "done: aarch64 xz pair -> $DEST (liblzma: $LIBOBJS objs / xz: $APPOBJS objs)"

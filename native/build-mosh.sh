@@ -42,8 +42,9 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 #   - it was wiped mid-build once, taking an hour of single-core cross-compilation
 #     with it. The tree is a cache keyed on a sha256 per source, so it rebuilds, but
 #     the cost is real on one core.
-# Override with REDTERM_WORK, or TMPDIR if that is somewhere durable.
-WORK="${REDUCTERM_WORK:-${TMPDIR:-/home/ubuntu/.cache}/redterm-mosh}"
+# The default is $HOME/.cache (durable and portable across build hosts); override
+# with REDTERM_WORK, or TMPDIR when it points somewhere durable.
+WORK="${REDUCTERM_WORK:-${TMPDIR:-${HOME:-/tmp}/.cache}/redterm-mosh}"
 OUTPUT_DIR="$REPO_ROOT/app/src/main/jniLibs"
 
 MOSH_VERSION=1.4.0
