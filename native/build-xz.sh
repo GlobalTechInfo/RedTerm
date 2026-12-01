@@ -43,10 +43,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$BUILD_ALL" = 1 ] || usage
-# The buildfarm's prebuild passes --ndk; fdroidserver's ndk: field
-# also exports ANDROID_NDK_ROOT, accepted in its place (same as the
-# sibling scripts).
-[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-}"
+# The buildfarm's recipe passes --ndk (the $$NDK$$ substitution); the
+# ndk: field also exports ANDROID_NDK/ANDROID_NDK_HOME, accepted in
+# their place (same as the sibling scripts).
+[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
 [ -n "$NDK" ] || { echo "pass --ndk or set ANDROID_NDK_ROOT" >&2; exit 2; }
 [ -d "$NDK" ] || { echo "NDK root not found: $NDK" >&2; exit 1; }
 # Resolve the repo root NOW, while CWD is still the launch dir: the script

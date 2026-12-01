@@ -104,8 +104,8 @@ while [ $# -gt 0 ]; do
 done
 [ ${#ARCHES[@]} -gt 0 ] || ARCHES=(aarch64)
 
-[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-/opt/ndk/android-ndk-r27c}}"
-[ -d "$NDK" ] || { echo "!! NDK not found: $NDK" >&2; exit 1; }
+[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
+[ -d "${NDK:-}" ] || { echo "pass --ndk <path> or set ANDROID_NDK_ROOT (the farm's ndk: field exports it)" >&2; exit 1; }
 
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 [ -d "$TOOLCHAIN" ] || TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$(uname -m)"

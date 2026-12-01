@@ -1,105 +1,199 @@
-# Submitting RedTerm to the official F-Droid repo
+# Submitting RedTerm to the official F-Droid repo (refreshed 2026-12-01)
 
 The authoritative F-Droid data lives on **GitLab** — `gitlab.com/fdroid/fdroiddata`
 (the GitHub `f-droid/fdroiddata` is a read-only mirror; it does not accept merge
-requests). The packaging request goes to `gitlab.com/fdroid/rfp`. The submission
-is open:
+requests). The packaging request lives at `gitlab.com/fdroid/rfp` (work item
+4906, open).
 
-- **MR:** `gitlab.com/fdroid/fdroiddata/-/merge_requests/59888` (branch `com.redtermapp`
-  on the fork `gitlab.com/qasimali9263/fdroiddata`), pipeline green.
-- **RfP:** `gitlab.com/fdroid/rfp/-/work_items/4906`.
+## Where the submission stands
 
-The app-repo inputs the recipe relies on (provenance lock, audit tool, fastlane
-metadata) are on the RedTerm branch `feat/fdroid-official`. A GitHub fork
-`GlobalTechInfo/fdroiddata` was created by mistake in early drafts and has been
-deleted; the submission lives on GitLab only.
+- **MR 59888 (route b: checked-in blobs + scanignore + provenance lock) is
+  CLOSED** — the reviewer's position: pre-built native blobs "must be built".
+  F-Droid's inclusion policy: binary dependencies must originate from source
+  compilation (or Debian); prebuilt blobs only from trusted sources. The
+  supported model is the **MangoSSH/Termux one**: delete the committed blobs,
+  build every native component from source in the recipe's `build:` section,
+  let the scanner skip the rebuilt trees via `scandelete:`.
+- **GitHub is submission-ready** (branch `fdroid-scanfixes`): `f9a475d` adds
+  `native/build-xz.sh` (the sixth build script), the rebuilt aarch64
+  `xz`+`liblzma.so.5` pair, and drops the dead `libfakeuid` shim. All six
+  `./native/*.sh` scripts are farm-shaped: `--all --ndk <dir>` CLI (or
+  `--ndk` where they build a single component), NDK from flag or
+  `ANDROID_NDK`/`ANDROID_NDK_ROOT`, on-the-spot `curl` downloads with pinned
+  shas (an optional `REDTERM_SOURCES_DIR` seed skips the download),
+  `$(nproc)` parallelism, NDK `llvm-readelf` gates (never host binutils),
+  4 KB LOAD alignment.
+- **Next is the GitLab step**: re-file the MR with the route-a recipe below,
+  update RfP work item 4906 (its description still lists `libfakeuid` and the
+  old route-b build note), and let the farm build.
 
-## 1. GitLab account + fork
+## 1. The current process (researched from GitLab today)
 
-1. Register at <https://gitlab.com/>.
-2. Fork <https://gitlab.com/fdroid/fdroiddata> into your own GitLab account.
+Fork `gitlab.com/fdroid/fdroiddata` → branch named after the app id
+(`com.redtermapp`) → `metadata/com.redtermapp.yml` +
+`metadata/com.redtermapp/en-US/summary.txt` → run the fork's pipeline → open
+the MR against `fdroid/fdroiddata` with the project's MR template filled in →
+packager review → merge → F-Droid builds, signs and indexes it (24–48 h after
+merge; keystore access is the human step). The rfp queue is the slow path;
+the rfp README itself says to "consider packaging it yourself" instead.
 
-## 2. Add the recipe
+### The fdroiddata MR template (`.gitlab/merge_request_templates/Default.md`)
 
-In your fork, create a branch named after the app id (`com.redtermapp`) with:
+Fetched live from the project. It is the "New App Inclusion" form:
 
-- `metadata/com.redtermapp.yml` — the recipe (canonical form; see the CI notes
-  below for what the tooling enforces).
-- `metadata/com.redtermapp/en-US/summary.txt` — the app summary (the translatable
-  form; **not** an inline `Summary:` field in the .yml).
+- Title: `New app: RedTerm`.
+- Abstract: what the app does, why it exists, uniqueness vs. other F-Droid
+  apps, screenshots.
+- Checklist, Policy: complies with the inclusion policy; author notified and
+  does not object; the upstream repo carries fastlane/Triple-T metadata
+  structure (ours: `app/src/main/assets/fastlane/metadata` +
+  `metadata/sofia`-style files — the RedTerm repo has the fastlane tree; the
+  `en-US` locale is present).
+- Checklist, Docs: read CONTRIBUTING.md; metadata follows the fdroiddata
+  templates; **external repos as git submodules, not srclibs**;
+  **reproducible builds enabled** (if off, the APK is signed with the
+  F-Droid key and it can never be turned on later); abi split if the APK is
+  big (ours is ~43 MB single-ABI-stripped — check whether `abi: split` is
+  warranted); `commit:` is the **full hash** (no tag/branch); only the
+  latest version; valid YAML; LF endings.
+- Pipeline: all pipelines pass; all warnings/errors in the Reports tab fixed
+  or explained; CI runners are free under GitLab's FOSS program.
+- Footer: `Closes rfp#4906` and `/label ~"New App"`.
 
-The authoritative recipe lives on the GitLab fork's `com.redtermapp` branch
-(`metadata/com.redtermapp.yml` + `metadata/com.redtermapp/en-US/summary.txt`),
-and locally in the RedTerm repo at `.fdroid/com.redtermapp.yml` — a gitignored
-workspace, so a fresh clone does not contain it; read the MR's branch instead.
+### The rfp issue template (`.gitlab/issue_templates/Default.md`)
 
-Key recipe facts for the current build:
+The RfP form: inclusion criteria, "not already listed/requested", fastlane
+structure in the upstream repo, author notified, then `APPLICATION ID` + a
+full metadata YAML stub (Categories, License, AuthorName/Email/WebSite,
+SourceCode, IssueTracker, Donate, AutoName, RepoType, Repo) + "Why do you
+want this app" + Summary (≤80 chars, no "Android/FLOSS/open-source" — every
+app is that) + Description (objective, blank line = paragraph break).
 
-- `Builds[0].commit` = `7bec99e` on `feat/fdroid-official` (v2.7.0 plus the
-  host-specific `aapt2FromMavenOverride` removal — see below).
-- `subdir: app` — the Android module lives in `app/`; F-Droid's APK discovery
-  only looks under the build root, so the module directory becomes the root.
-  The source scanner still walks the whole checkout, so `scanignore` paths stay
-  repo-relative (`app/src/main/...`).
-- `AutoUpdateMode: Version` + `UpdateCheckMode: Tags` — `fdroid checkupdates`
-  follows new tags on the source repo; it also maintains the `AutoName:` field.
+### The fdroiddata issue template
+
+A generic bug-report form for metadata issues on already-listed apps — not
+our path (we go through the RfP + MR).
+
+## 2. The route-a recipe (what the farm will run)
+
+The buildserver-trixie image ships **NDK r27c (27.2.12479018)** — the same
+NDK our local builds use — plus OpenJDK 21 and `curl`/`unzip`/`patch`/
+`python3`/`rsync`. It **purges** `bzip2`, `file`, `wget` and the host
+`xz-utils`, and does not install `gawk` (its default `awk` is mawk). Our
+scripts' farm dependencies:
+
+- `build-proot.sh` — talloc's `loader-info.awk` needs gawk's `strtonum` →
+  the recipe's `sudo:` block installs `gawk` (Debian main package).
+- `build-device-toolkit.sh` — busybox 1.36.1 ships only as `.tar.bz2` → the
+  `sudo:` block installs `bzip2`. (Its ELF-arch gate already uses the NDK
+  `llvm-readelf`, not the purged host `file`.)
+
+Everything else is farm-native: x86_64 clang (no qemu), `$(nproc)`, `curl`,
+`python3` (the OpenSSH fix scripts).
+
+```yaml
+Builds:
+  - versionName: 2.7.0
+    versionCode: 11
+    commit: <full sha of the submitted HEAD>
+    subdir: app
+    ndk: r27c
+    scandelete:
+      - app/src/main/jniLibs/
+      - app/src/main/assets/ssh/
+      - app/src/main/assets/mosh/
+      - app/src/main/assets/redterm-api/
+      - app/src/main/assets/device-shell/
+      - app/src/main/assets/xz/
+    sudo:
+      - apt-get update
+      - apt-get install -y gawk bzip2
+    build:
+      - cd ..
+      - ./native/build-proot.sh --all --ndk "$$NDK$$"
+      - ./native/build-openssh.sh --all --ndk "$$NDK$$"
+      - ./native/build-mosh.sh --all --ndk "$$NDK$$"
+      - ./native/build-redterm-api.sh --ndk "$$NDK$$"
+      - ./native/build-device-toolkit.sh --ndk "$$NDK$$"
+      - ./native/build-xz.sh --all --ndk "$$NDK$$"
+    gradle:
+      - yes
+    timeout: 14400
+```
+
+Notes:
+
+- `scandelete:` removes the committed blob trees from the *scanner's* view
+  (the build overwrites them from source; the scanner then sees only
+  source-built artifacts — the provenance the reviewer asked for).
+- `ndk: r27c` sets `ANDROID_NDK`/`ANDROID_NDK_HOME`; the `$$NDK$$`
+  substitution is applied to `build:`/`prebuild:` lines, so `--ndk` is
+  explicit even where the script would fall back to the env var.
+- `sudo:` blocks run as root in the production buildserver (Termux's
+  apt-based `sudo:` entries and current 2026 rustup-based ones both run
+  there).
+- The 16 KB-page NDK quirk (AGP stripping rewrites `shstrtab`) cannot bite:
+  every `.so` is rebuilt by our scripts, whose gates keep LOAD segments at
+  4 KB, and the committed jniLibs are scanned out.
+- `timeout: 14400` covers six sequential native builds + the gradle release
+  build (device-toolkit is the long pole: bash + busybox × 4 ABIs).
+
+The anti-feature (`TetheredNet`), `AutoUpdateMode: Version` +
+`UpdateCheckMode: Tags`, the fastlane metadata directory, `License:
+GPL-3.0-or-later`, `Repo`/`IssueTracker`/`Changelog` URLs and the `en-US`
+summary file all stay as in the closed MR.
 
 ## 3. Run the CI, then open the MR
 
-Run the pipeline for the branch; fix what it reports. The jobs that gate a new
-recipe, and what they enforce:
-
-- `schema validation` — the metadata JSON schema.
-- `fdroid lint` — warnings as errors.
-- `fdroid build` — a real `fdroid build` in the `buildserver-trixie` container
-  (JDK 21, the project's own Gradle wrapper via `gradlew-fdroid`).
-- `check apk` — scans + verifies the produced APK.
-- `fdroid rewritemeta` — the recipe must be in `fdroid rewritemeta`'s canonical
-  form. Field order is fixed (`versionName, versionCode, commit, subdir, ...,
-  gradle, scanignore`); long scalars wrap at **80 columns** in CI. Run
-  `fdroid rewritemeta` locally, but note the wrap width depends on the local
-  ruamel build — when CI disagrees, its diff is the source of truth: apply the
-  exact lines it prints.
-- `checkupdates` — must be a no-op on the committed file; commit whatever
-  `fdroid checkupdates --auto` writes (the `AutoName:` line).
-- `tools check scripts` — among others, `make-summary-translatable.py` rewrites
-  any inline `Summary:` into `metadata/<id>/en-US/summary.txt` and fails if it
-  rewrites anything. Active recipes therefore carry the summary only in the
-  `en-US` directory. (Side bug worth reporting upstream: with a wrapped
-  2-line Summary its single-line regex orphans the continuation line and
-  corrupts the YAML.)
+Fork pipeline jobs (unchanged since the closed MR): `schema validation`,
+`fdroid lint` (warnings as errors), `fdroid build` in the
+buildserver-trixie container, `check apk`, `fdroid rewritemeta` (canonical
+form; long scalars wrap at 80 columns — CI's diff is the source of truth),
+`checkupdates` (must be a no-op on the committed file), `tools check
+scripts` (incl. `make-summary-translatable.py` — the summary lives in
+`metadata/com.redtermapp/en-US/summary.txt`, not inline).
 
 ### The aapt2 incident (why `commit` ≠ v2.7.0 tag)
 
-The v2.7.0 tree pinned `android.aapt2FromMavenOverride=/opt/android-sdk/build-tools/37.0.0/aapt2`
-in `gradle.properties` — a build-host path that does not exist in F-Droid's
-buildserver, so every AAR resource transform failed in CI (locally the path
-existed and the build passed). AGP 9 fetches its own matching aapt2 from maven
-instead; the pin was removed in `7bec99e`. Do not re-add host-specific SDK
-paths to committed gradle files.
+The v2.7.0 tree pinned `android.aapt2FromMavenOverride=/opt/android-sdk/
+build-tools/37.0.0/aapt2` in `gradle.properties` — a build-host path that
+does not exist in F-Droid's buildserver, so every AAR resource transform
+failed in CI. AGP 9 fetches its own matching aapt2 from maven instead; the
+pin was removed in `7bec99e` and the wrapper jar is secured in `d07fc07`. Do
+not re-add host-specific SDK paths to committed gradle files.
 
-## RfP issue (filed at gitlab.com/fdroid/rfp, work item 4906)
+## 4. The RfP work item (4906) needs a refresh before the MR
 
-- **Package ID / name:** `com.redtermapp` / RedTerm
-- **Source:** https://github.com/GlobalTechInfo/RedTerm
-- **Version / code:** `2.7.0` / `11`
-- **License:** GPL-3.0-or-later (the app); bundled native libs are FOSS
-  (OpenSSH, OpenSSL, proot, busybox, mosh, nettle, protobuf, xz, bash, + the
-  termux terminal-view lib)
-- **What it is:** a full Linux terminal environment for Android — installs real
-  distros in a proot sandbox, with a built-in OpenSSH client/server, mosh, file
-  manager, and distribution backup/restore. No root.
-- **Known anti-feature:** `TetheredNet` — distro images download from a single
-  self-hostable source (`github.com/GlobalTechInfo/rootfs-images`); a
-  user-configurable image-server base URL (a later release) would drop it.
-- **Build note:** the app ships pre-built native blobs and keeps them in the APK
-  (route b); the recipe `scanignore`s them and proves each one through the
-  provenance lock (`tools/fdroid-sources.lock`, verified by
-  `tools/fdroid/audit.sh`, 41/41 green).
+Its description still lists `libfakeuid` among the bundled native libs and
+describes the route-b build note ("pre-built blobs, proven by the lock,
+41/41 green" — the lock now carries 40 blobs and no libfakeuid entry).
+Update it to: bundled native libs are OpenSSH + OpenSSL, mosh + protobuf +
+nettle, proot + talloc, busybox + bash, redterm-api, xz-utils (all built
+from source by the recipe); build note = "route a: the recipe's build
+section runs native/*.sh, scandelete covers the rebuilt trees"; link the
+new MR instead of 59888.
+
+## 5. Local workflow (unchanged)
+
+```
+# verify the blobs still match the lock
+tools/fdroid/audit.sh
+
+# fetch + verify the pinned sources (and rebuild from source)
+tools/fdroid/fetch-sources.sh --build
+
+# test the recipe the way F-Droid will: in an fdroiddata checkout that
+# carries the recipe (the authoritative recipe lives on the MR's branch)
+fdroid build -v com.redtermapp
+```
+
+The gitignored `.fdroid/com.redtermapp.yml` is a local draft only; keep it
+in step with the MR branch's `metadata/com.redtermapp.yml` when editing.
 
 ## After it's listed
 
-- The F-Droid CI builds + signs the APK; the app shows up on <https://f-droid.org>.
+- The F-Droid CI builds + signs the APK; the app shows up on f-droid.org.
 - At each new RedTerm tag, bump the recipe (new `Builds` entry or updated
-  `versionName`/`commit`); `AutoUpdateMode: Version` with `UpdateCheckMode: Tags`
-  tracks new tags automatically via `fdroid checkupdates`.
+  `versionName`/`commit`); `AutoUpdateMode: Version` with
+  `UpdateCheckMode: Tags` tracks new tags automatically via
+  `fdroid checkupdates`.

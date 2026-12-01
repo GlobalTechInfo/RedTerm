@@ -42,8 +42,8 @@ while [ $# -gt 0 ]; do
         *) ARCHES+=("$1"); shift ;;
     esac
 done
-[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-/opt/ndk/android-ndk-r27c}}"
-[ -d "$NDK" ] || { echo "!! NDK not found: $NDK" >&2; exit 1; }
+[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
+[ -d "${NDK:-}" ] || { echo "pass --ndk <path> or set ANDROID_NDK_ROOT (the farm's ndk: field exports it)" >&2; exit 1; }
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 [ -d "$TOOLCHAIN" ] || TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$(uname -m)"
 [ -d "$TOOLCHAIN" ] || { echo "!! NDK toolchain not found under $NDK" >&2; exit 1; }
@@ -303,14 +303,22 @@ EOF
         # got this wrong (a Makefile CC that beat the environment, every ABI
         # coming out host-aarch64) produced binaries that passed every
         # other check here and would have died on first exec.
+        # The NDK llvm-readelf stands in for the host `file` command, which
+        # the F-Droid build container does not ship (purged from the
+        # debian:trixie image). The Machine field is what `file`'s
+        # architecture phrases were really reporting.
         case "$arch" in
-            aarch64) want="ARM aarch64" ;;
-            armv7a)  want="ARM, EABI" ;;
-            x86_64)  want="x86-64" ;;
-            i686)    want="Intel i386" ;;
+            aarch64) want="AArch64" ;;
+            armv7a)  want="ARM" ;;
+            x86_64)  want="X86-64" ;;
+            i686)    want="80386" ;;
         esac
-        file "$bin" | grep -q "$want" || {
-            echo "!! $arch/$name is not a $want ELF: $(file "$bin" | cut -c1-80)" >&2
+        machine_line="$("$TOOLCHAIN/bin/llvm-readelf" -h "$bin" 2>&1 | grep "Machine:")" || {
+            echo "!! $arch/$name is not a readable ELF" >&2
+            exit 1
+        }
+        echo "$machine_line" | grep -qE "Machine:.*$want" || {
+            echo "!! $arch/$name is not a $want ELF: $machine_line" >&2
             exit 1
         }
         # Not statically linked: the loader path requires bionic's shared libc.
