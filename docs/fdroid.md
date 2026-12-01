@@ -34,8 +34,10 @@ removing cached sources means they must be fetched again for a local source buil
 ## Route
 
 RedTerm ships pre-built native blobs (the `jniLibs/*.so` + `assets/{ssh,mosh,redterm-api,
-device-shell,xz,root-compat}` trees) and keeps them in the APK rather than rebuilding
-them inside the F-Droid build. The recipe therefore `scanignore`s those blobs and
+device-shell}` trees) and keeps them in the APK rather than rebuilding them inside the
+F-Droid build. The xz + liblzma pair is the exception: it is built from source
+(xz-utils 5.8.3) by `native/build-xz.sh` on the F-Droid buildfarm, with the checked-in
+pair as the local-build stand-in. The recipe therefore `scanignore`s those blobs and
 proves each one through `tools/fdroid-sources.lock`. Every blob is FOSS; `libtermux.so`
 is the jitpack `terminal-view` dependency, a trusted external. The lock lists all of it.
 
