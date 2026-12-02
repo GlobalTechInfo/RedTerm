@@ -125,6 +125,7 @@ if [ "$DO_BUILD" -eq 1 ]; then
   export REDTERM_SOURCES_DIR="$OUT"
   NDK="${NDK:-${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}}"
   [ -d "${NDK:-}" ] || { echo "!! --build needs an NDK: pass --ndk <path> or set ANDROID_NDK_ROOT" >&2; exit 1; }
+  NDK="$(cd "$NDK" && pwd)"
   # The builders' CLIs are not uniform: the tree builders take --all, the
   # toolkit/api builders do not.
   awk -F'|' 'NF>=5 && $5!="" {print $5}' "$OUT/.fetch-plan" | sort -u | while read -r script; do

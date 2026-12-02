@@ -51,6 +51,9 @@ done
 [ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
 [ -n "$NDK" ] || { echo "pass --ndk or set ANDROID_NDK_ROOT" >&2; exit 2; }
 [ -d "$NDK" ] || { echo "NDK root not found: $NDK" >&2; exit 1; }
+# Canonicalize: the script cds into its workdir below, where a relative NDK
+# (clang, sysroot) would no longer resolve.
+NDK="$(cd "$NDK" && pwd)"
 # Resolve the repo root NOW, while CWD is still the launch dir: the script
 # cds into the workdir and the source tree below, and a late relative
 # `dirname` no longer resolves from there (sibling scripts resolve $0 first).
@@ -133,8 +136,11 @@ APPOBJS=$(ls src/xz/*.o | wc -l)
 
 # dev-time link name only; the shipped name stays liblzma.so.5.
 ln -sf liblzma.so.5 "$OUT/liblzma.so"
-$CCF -shared -fPIC -Wl,-soname,liblzma.so.5 src/liblzma/.libs/*.o -lm -o "$OUT/liblzma.so.5"
-$CCF src/xz/*.o -L"$OUT" -llzma -lm -o "$OUT/xz"
+# NDK r28+ links 16 KB-aligned by default, which the 0x1000 LOAD gate below
+# rejects; pinning the page size explicitly is a no-op on r27c (already the
+# default) and keeps the gate green on any NDK.
+$CCF -shared -fPIC -Wl,-soname,liblzma.so.5 -Wl,-z,max-page-size=4096 src/liblzma/.libs/*.o -lm -o "$OUT/liblzma.so.5"
+$CCF src/xz/*.o -L"$OUT" -llzma -Wl,-z,max-page-size=4096 -lm -o "$OUT/xz"
 
 # Gates: the app places both files in one directory (codeCacheDir/xz),
 # so bionic's default search finds liblzma.so.5 next to xz — SONAME

@@ -77,6 +77,7 @@ if [ -z "$NDK" ]; then
     [ -n "$NDK" ] || { echo "pass --ndk or set ANDROID_NDK_ROOT" >&2; exit 2; }
 fi
 [ -d "$NDK" ] || { echo "NDK not found: $NDK" >&2; exit 2; }
+NDK="$(cd "$NDK" && pwd)"
 [ ${#ARCHS[@]} -gt 0 ] || ARCHS=(aarch64 armv7a x86_64 i686)
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -147,6 +148,8 @@ seed_verified() {
 }
 
 # Enforce a pinned source digest (the lock value) and print it for the record.
+# Runs on every archive, seeded or downloaded: a seed directory that a failed
+# fetch-sources run left behind must not slip past the pin.
 check_sha() {
     local base="$1" want="$2" got
     got="$(sha256sum "$WORK/$base" | awk '{print $1}')"
@@ -166,8 +169,8 @@ fetch_sources() {
         seed_verified openssl "openssl-$OPENSSL_VERSION.tar.gz" "$WORK/openssl.tar.gz" || {
             curl -sSL --retry 3 -o "$WORK/openssl.tar.gz" \
                 "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
-            check_sha "openssl-$OPENSSL_VERSION.tar.gz" "$OPENSSL_SHA256"
         }
+        check_sha "openssl.tar.gz" "$OPENSSL_SHA256"
         tar xzf "$WORK/openssl.tar.gz" -C "$WORK"
     fi
     if [ ! -d "$WORK/openssh-portable-$OPENSSH_VERSION" ]; then
@@ -177,8 +180,8 @@ fetch_sources() {
         seed_verified openssh "$tag.tar.gz" "$WORK/openssh.tar.gz" || {
             curl -sSL --retry 3 -o "$WORK/openssh.tar.gz" \
                 "https://github.com/openssh/openssh-portable/archive/refs/tags/$tag.tar.gz"
-            check_sha "$tag.tar.gz" "$OPENSSH_SHA256"
         }
+        check_sha "openssh.tar.gz" "$OPENSSH_SHA256"
         tar xzf "$WORK/openssh.tar.gz" -C "$WORK"
         local extracted
         extracted="$(find "$WORK" -maxdepth 1 -type d -name 'openssh-portable-*' | head -1)"

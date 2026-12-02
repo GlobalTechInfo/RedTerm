@@ -43,7 +43,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 #     with it. The tree is a cache keyed on a sha256 per source, so it rebuilds, but
 #     the cost is real on one core.
 # The default is $HOME/.cache (durable and portable across build hosts); override
-# with REDTERM_WORK, or TMPDIR when it points somewhere durable.
+# with REDUCTERM_WORK, or TMPDIR when it points somewhere durable.
 WORK="${REDUCTERM_WORK:-${TMPDIR:-${HOME:-/tmp}/.cache}/redterm-mosh}"
 OUTPUT_DIR="$REPO_ROOT/app/src/main/jniLibs"
 
@@ -107,6 +107,7 @@ done
 
 [ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
 [ -d "${NDK:-}" ] || { echo "pass --ndk <path> or set ANDROID_NDK_ROOT (the farm's ndk: field exports it)" >&2; exit 1; }
+NDK="$(cd "$NDK" && pwd)"
 
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 [ -d "$TOOLCHAIN" ] || TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$(uname -m)"

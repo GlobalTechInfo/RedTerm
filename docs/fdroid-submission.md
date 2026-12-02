@@ -92,11 +92,15 @@ scripts' farm dependencies:
   installs `cmake` and `pkg-config`. Its host `protoc` is fetched by the
   script itself (pinned + digest-checked); no host protoc is needed.
 
-Every builder enforces the lock's source digests on its download path
-(OpenSSL/OpenSSH pinned, bash pinned, busybox via its published `.sha256`,
-xz via its pinned sha), so the farm's on-the-spot `curl` fetches are
-provenance-safe; `tools/fdroid/fetch-sources.sh` seeding
-(`REDTERM_SOURCES_DIR`) remains the faster optional pre-fetch.
+Every builder enforces the lock's source digests on **every** archive it uses,
+seeded or downloaded: OpenSSL, OpenSSH, talloc, bash and xz are pinned in the
+scripts (values from `tools/fdroid-sources.lock`); busybox is pinned in
+addition to the server's published `.sha256`; mosh verifies its mosh/
+protobuf/nettle archives against its pinned manifest shas. A seed directory
+left behind by a failed `fetch-sources.sh` run therefore cannot slip a
+mismatched source into a build. The farm's on-the-spot `curl` fetches are
+provenance-safe on that basis; seeding (`REDTERM_SOURCES_DIR`) remains the
+faster optional pre-fetch.
 
 Everything else is farm-native: x86_64 clang (no qemu), `$(nproc)`, `curl`,
 `python3` (the OpenSSH fix scripts).

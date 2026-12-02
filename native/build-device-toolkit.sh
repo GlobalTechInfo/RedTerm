@@ -44,6 +44,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
 [ -d "${NDK:-}" ] || { echo "pass --ndk <path> or set ANDROID_NDK_ROOT (the farm's ndk: field exports it)" >&2; exit 1; }
+NDK="$(cd "$NDK" && pwd)"
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 [ -d "$TOOLCHAIN" ] || TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$(uname -m)"
 [ -d "$TOOLCHAIN" ] || { echo "!! NDK toolchain not found under $NDK" >&2; exit 1; }
@@ -56,9 +57,12 @@ mkdir -p "$WORK"
 
 BUSYBOX_VERSION=1.36.1
 BASH_VERSION=5.2
-# Pinned in tools/fdroid-sources.lock; enforced on download (the .sig is a
-# GPG signature and is checked best-effort only when the key is available).
+# Pinned in tools/fdroid-sources.lock and enforced on every archive below,
+# seeded or downloaded: a mismatched source must not be compiled into a
+# shipped shell. The bash .sig is a GPG signature, checked best-effort only
+# when the key is available.
 BASH_SHA256="a139c166df7ff4471c5e0733051642ee5556c1cc8a4a78f145583c5c81ab32fb"
+BUSYBOX_SHA256="b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314"
 BUSYBOX_TAR="$WORK/busybox-$BUSYBOX_VERSION.tar.bz2"
 BASH_TAR="$WORK/bash-$BASH_VERSION.tar.gz"
 
@@ -81,12 +85,11 @@ seed_verified() {
 seed_verified busybox "busybox-$BUSYBOX_VERSION.tar.bz2" "$BUSYBOX_TAR" ||
   curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2" -o "$BUSYBOX_TAR"
 curl -fsSL "https://busybox.net/downloads/busybox-$BUSYBOX_VERSION.tar.bz2.sha256" -o "$BUSYBOX_TAR.sha"
-seed_verified bash "bash-$BASH_VERSION.tar.gz" "$BASH_TAR" || {
+seed_verified bash "bash-$BASH_VERSION.tar.gz" "$BASH_TAR" ||
   curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz" -o "$BASH_TAR"
-  got="$(sha256sum "$BASH_TAR" | awk '{print $1}')"
-  echo "   bash-$BASH_VERSION.tar.gz  sha256 $got (pin $BASH_SHA256)"
-  [ "$got" = "$BASH_SHA256" ] || { echo "!! bash tarball digest mismatch; refusing to build" >&2; exit 1; }
-}
+got="$(sha256sum "$BASH_TAR" | awk '{print $1}')"
+echo "   bash-$BASH_VERSION.tar.gz  sha256 $got (pin $BASH_SHA256)"
+[ "$got" = "$BASH_SHA256" ] || { echo "!! bash tarball digest mismatch; refusing to build" >&2; exit 1; }
 curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.tar.gz.sig" -o "$BASH_TAR.sha" 2>/dev/null || true
 
 verify() {
@@ -106,6 +109,11 @@ verify() {
     fi
 }
 verify "$BUSYBOX_TAR"
+# The .sha256 file is published on the same server as the tarball, so both
+# could move together; the lock pin is the authoritative check.
+got="$(sha256sum "$BUSYBOX_TAR" | awk '{print $1}')"
+echo "   busybox-$BUSYBOX_VERSION.tar.bz2  sha256 $got (pin $BUSYBOX_SHA256)"
+[ "$got" = "$BUSYBOX_SHA256" ] || { echo "!! busybox tarball differs from the lock pin; refusing to build" >&2; exit 1; }
 # The .sig is a GPG signature, not a digest. Enforce it when the key is
 # available; a key that is not on this host is not a source problem, so it
 # is noted rather than treated as a failure.
