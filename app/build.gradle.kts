@@ -105,13 +105,3 @@ dependencies {
     // descriptors, which cannot be exercised without it.
     testImplementation("org.json:json:20260814")
 }
-
-// AGP 9 adds `unified-test-platform-*` configurations (Google Testing Platform)
-// automatically; its core pulls io.opencensus (a telemetry library) transitively.
-// The app does not use that platform — the exclusion keeps the dependency graph
-// (and F-Droid's scanner, which resolves every configuration) free of a tracker
-// the APK never contains.
-configurations.all {
-    exclude(group = "io.opencensus", module = "opencensus-api")
-    exclude(group = "io.opencensus", module = "opencensus-proto")
-}
