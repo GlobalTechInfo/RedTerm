@@ -10,6 +10,7 @@ for the complete terms.
 | --- | --- | --- | --- |
 | proot | Userspace root emulation for running distros | GPL-2.0-or-later | https://github.com/proot-me/proot |
 | talloc | Memory pool used by proot | LGPL-3.0-or-later | https://github.com/talloc-project/talloc |
+| libfakeuid | uid spoofing for proot | GPL-2.0-or-later (derived from proot) | bundled with proot |
 | OpenSSH `ssh`, `ssh-keygen` | SSH client used for saved-server connections | BSD-2-Clause | https://github.com/openssh/openssh-portable |
 | OpenSSL (statically linked into the above) | Cryptography for the SSH client | Apache-2.0 | https://github.com/openssl/openssl |
 | mosh (`redterm-mosh`) | Roaming-terminal client for the per-server mosh option | MIT | https://github.com/mobile-shell/mosh |
