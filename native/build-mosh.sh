@@ -42,9 +42,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 #   - it was wiped mid-build once, taking an hour of single-core cross-compilation
 #     with it. The tree is a cache keyed on a sha256 per source, so it rebuilds, but
 #     the cost is real on one core.
-# The default is $HOME/.cache (durable and portable across build hosts); override
-# with REDUCTERM_WORK, or TMPDIR when it points somewhere durable.
-WORK="${REDUCTERM_WORK:-${TMPDIR:-${HOME:-/tmp}/.cache}/redterm-mosh}"
+# Override with REDTERM_WORK, or TMPDIR if that is somewhere durable.
+WORK="${REDUCTERM_WORK:-${TMPDIR:-/home/ubuntu/.cache}/redterm-mosh}"
 OUTPUT_DIR="$REPO_ROOT/app/src/main/jniLibs"
 
 MOSH_VERSION=1.4.0
@@ -105,9 +104,8 @@ while [ $# -gt 0 ]; do
 done
 [ ${#ARCHES[@]} -gt 0 ] || ARCHES=(aarch64)
 
-[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}"
-[ -d "${NDK:-}" ] || { echo "pass --ndk <path> or set ANDROID_NDK_ROOT (the farm's ndk: field exports it)" >&2; exit 1; }
-NDK="$(cd "$NDK" && pwd)"
+[ -n "$NDK" ] || NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK:-/opt/ndk/android-ndk-r27c}}"
+[ -d "$NDK" ] || { echo "!! NDK not found: $NDK" >&2; exit 1; }
 
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 [ -d "$TOOLCHAIN" ] || TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$(uname -m)"

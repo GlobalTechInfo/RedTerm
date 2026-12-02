@@ -35,6 +35,10 @@ if [ -e "/proc/self/fd/2" ]; then
  ARGS="$ARGS -b /proc/self/fd/2:/dev/stderr"
 fi
 
+if [ -n "$FAKEUID" ] && [ -e "$FAKEUID" ]; then
+ ARGS="$ARGS -b $FAKEUID:/lib/libfakeuid.so"
+fi
+
 if [ -d "$PROOT_TMP_DIR" ]; then
  ARGS="$ARGS -b $PROOT_TMP_DIR"
 fi
