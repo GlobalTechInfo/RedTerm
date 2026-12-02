@@ -1,4 +1,7 @@
-# RedTerm F-Droid provenance lock (route b: keep the pre-built blobs + scanignore + prove them).
+# RedTerm F-Droid provenance lock: every native blob shipped in the APK is proven here.
+# Most blobs are kept pre-built and scanignored (route b); xz is the exception — it is
+# built from source on the F-Droid buildfarm by native/build-xz.sh (route a) and the
+# checked-in pair is its local-build stand-in, proven the same way.
 #
 # This is the single source of truth for every native blob shipped in the RedTerm APK.
 # The authoritative F-Droid build recipe lives in f-droid/fdroiddata (metadata/com.redtermapp.yml);
@@ -83,11 +86,12 @@ sources:
     build: native/build-redterm-api.sh
     note: RedTerm's own guest-side termux:API helper
   - name: xz-utils
+    version: "5.8.3"
     license: GPL-2.0-or-later
-    note: aarch64 dynamic build (NDK r29, Android 24) for the distro backup/restore; a single checked-in xz binary + liblzma.so.5
-  - name: libfakeuid
-    license: GPL-3.0-or-later
-    note: RedTerm's root-compat fakeuid shim; a checked-in static .so
+    url: https://www.tukaani.org/xz/xz-5.8.3.tar.gz
+    tarball_sha256: 3d3a1b973af218114f4f889bbaa2f4c037deaae0c8e815eec381c3d546b974a0
+    build: native/build-xz.sh
+    note: dynamic xz + liblzma.so.5 for the distro backup/restore; one pair per shipped ABI
 
 # Every native file shipped in the APK. `path` is the in-tree source path (app/src/main/...),
 # `sha256` is that file's hash at `commit`, `built_from` is the `sources[].name`.
@@ -207,14 +211,11 @@ blobs:
     sha256: 4e25901daf6a15a00d5d4fd769196113be4b934e36e5b05155059d3283282056
     built_from: busybox
   - path: assets/xz/bin/xz
-    sha256: 9c061641652e478970da3f9c0b017f4546b3f91e308e5d0899ef7ff1d99c031f
+    sha256: 25ffdb3d196e056f038357856b2df0600fc8217de29624c48b1fe1f42f94ea3b
     built_from: xz-utils
   - path: assets/xz/lib/liblzma.so.5
-    sha256: daa0cf43130e6aa1aa8239c4f0ec4d2fc34ccebc69e6f518b67556b6ab0d588b
+    sha256: 9d7aa50dac9e26afd98a5fb784336556c728b064aa425fae2011a17a83a7257b
     built_from: xz-utils
-  - path: assets/root-compat/libfakeuid.so
-    sha256: 2e65f57dc376c92e86ad549e3c243c7f9c99519f2fff5af9cb546f4468c512ca
-    built_from: libfakeuid
 
 # Not in `blobs:`: `libtermux.so` (the APK's lib/<abi>/libtermux.so) is NOT a RedTerm build.
 # It is the jitpack terminal-view dependency, a FOSS library, merged into the APK at build

@@ -594,7 +594,14 @@ class DistroInstaller(private val context: Context) {
         val xzDir = File(context.codeCacheDir, "xz")
         val xzBin = File(xzDir, "xz")
         val xzLib = File(xzDir, "liblzma.so.5")
-        if (xzBin.canExecute() && xzLib.canRead()) return xzBin
+        val stamp = File(xzDir, "asset-sha")
+        // A release upgrade swaps the packaged pair out from under the cache:
+        // the stamp records which asset bytes it was extracted from, so a
+        // refreshed asset re-extracts instead of running the stale binary.
+        val assetSha = assetSha256("xz/bin/xz") + assetSha256("xz/lib/liblzma.so.5")
+        if (xzBin.canExecute() && xzLib.canRead() && stamp.exists() && stamp.readText() == assetSha) {
+            return xzBin
+        }
         try {
             xzDir.mkdirs()
             context.assets.open("xz/lib/liblzma.so.5").use { input ->
@@ -606,13 +613,27 @@ class DistroInstaller(private val context: Context) {
             }
             xzBin.setReadable(true, true)
             xzBin.setExecutable(true, true)
+            stamp.writeText(assetSha)
             if (xzBin.canExecute()) return xzBin
         } catch (e: Exception) {
             Log.w("DistroInstaller", "Native xz not available", e)
             xzBin.delete()
             xzLib.delete()
+            stamp.delete()
         }
         return null
+    }
+
+    private fun assetSha256(assetPath: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        context.assets.open(assetPath).use { input ->
+            val buffer = ByteArray(8192)
+            var read: Int
+            while (input.read(buffer).also { read = it } != -1) {
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /**

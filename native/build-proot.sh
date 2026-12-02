@@ -17,6 +17,9 @@ PROOT_REPO="https://github.com/termux/proot.git"
 PROOT_VERSION="3c6aa6f8ec7a3bb6dd7b5f694d065b34ff89dec1"
 TALLOC_URL="https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz"
 TALLOC_VERSION="2.5.0"
+# Pinned in tools/fdroid-sources.lock; enforced on every talloc archive,
+# seeded or downloaded.
+TALLOC_SHA256="912afa237510ae542a7733998eb18a12bcda35ab6729c8e2ddb43e8d0ebab007"
 API=24
 PAGE_SIZE=16384
 
@@ -60,6 +63,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [ ${#ARCHES[@]} -eq 0 ] || [ -z "${NDK:-}" ]; then usage; fi
+NDK="$(cd "$NDK" && pwd)"
 
 TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 if [ ! -d "$TC" ]; then
@@ -128,11 +132,12 @@ prepare_talloc_config() {
     echo "==> talloc $TALLOC_VERSION (generating config)"
     mkdir -p "$BUILD_ROOT"
     if [ ! -d "$src" ]; then
-        if seed_verified "talloc" "talloc-$TALLOC_VERSION.tar.gz" "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz"; then
-            tar xzf "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz" -C "$BUILD_ROOT"
-        else
-            curl -fsSL "$TALLOC_URL" | tar xz -C "$BUILD_ROOT"
-        fi
+        seed_verified "talloc" "talloc-$TALLOC_VERSION.tar.gz" "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz" ||
+            curl -fsSL "$TALLOC_URL" -o "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz"
+        got="$(sha256sum "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz" | awk '{print $1}')"
+        echo "   talloc-$TALLOC_VERSION.tar.gz  sha256 $got (pin $TALLOC_SHA256)"
+        [ "$got" = "$TALLOC_SHA256" ] || { echo "!! talloc tarball digest mismatch; refusing to build" >&2; exit 1; }
+        tar xzf "$BUILD_ROOT/talloc-$TALLOC_VERSION.tar.gz" -C "$BUILD_ROOT"
     fi
     (cd "$src" && rm -rf bin && \
         CC="$CC" \

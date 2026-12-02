@@ -10,8 +10,9 @@
 # the source into the blobs. With --build it also exports REDTERM_SOURCES_DIR, so a build
 # script that supports it compiles the verified artifacts instead of re-downloading them.
 #
-# Usage: tools/fdroid/fetch-sources.sh [--build] [--lock PATH] [--out DIR]
+# Usage: tools/fdroid/fetch-sources.sh [--build] [--ndk DIR] [--lock PATH] [--out DIR]
 #   --build   after verifying, run each source's `build:` script
+#   --ndk     NDK root to pass to the builders (default: ANDROID_NDK_ROOT / ANDROID_NDK)
 #   --lock    the lock file (default <repo>/tools/fdroid-sources.lock)
 #   --out     download dir (default <repo>/.fdroid/sources, the ignored local workspace)
 
@@ -22,9 +23,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 LOCK="$REPO_ROOT/tools/fdroid-sources.lock"
 OUT="$REPO_ROOT/.fdroid/sources"
 DO_BUILD=0
+NDK=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --build) DO_BUILD=1; shift ;;
+    --ndk) NDK="$2"; shift 2 ;;
     --lock) LOCK="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
@@ -120,9 +123,21 @@ if [ "$DO_BUILD" -eq 1 ]; then
   # taken from the copy this script just checked against the lock digest, so
   # the compiled bytes are the verified bytes.
   export REDTERM_SOURCES_DIR="$OUT"
+  NDK="${NDK:-${ANDROID_NDK_ROOT:-${ANDROID_NDK:-}}}"
+  [ -d "${NDK:-}" ] || { echo "!! --build needs an NDK: pass --ndk <path> or set ANDROID_NDK_ROOT" >&2; exit 1; }
+  NDK="$(cd "$NDK" && pwd)"
+  # The builders' CLIs are not uniform: the tree builders take --all, the
+  # toolkit/api builders do not.
   awk -F'|' 'NF>=5 && $5!="" {print $5}' "$OUT/.fetch-plan" | sort -u | while read -r script; do
-    echo "    $script"
-    bash "$REPO_ROOT/$script"
+    case "$(basename "$script")" in
+      build-openssh.sh|build-proot.sh|build-mosh.sh|build-xz.sh)
+        args=(--all --ndk "$NDK") ;;
+      build-device-toolkit.sh|build-redterm-api.sh)
+        args=(--ndk "$NDK") ;;
+      *) echo "!! no known invocation for $script" >&2; exit 1 ;;
+    esac
+    echo "    $script ${args[*]}"
+    bash "$REPO_ROOT/$script" "${args[@]}"
   done
 fi
 

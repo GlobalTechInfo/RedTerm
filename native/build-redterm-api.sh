@@ -38,6 +38,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 [ -n "$NDK" ] || usage
+NDK="$(cd "$NDK" && pwd)"
 
 TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 [ -d "$TC" ] || { echo "ERROR: NDK toolchain not found at $TC" >&2; exit 1; }
