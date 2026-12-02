@@ -9,13 +9,6 @@ build
 /captures
 .externalNativeBuild
 .cxx
-
-# F-Droid local workspace (the MangoSSH model). The authoritative build recipe lives in
-# f-droid/fdroiddata (metadata/com.redtermapp.yml); this directory is a local scratch
-# space only: the source downloads (tools/fdroid/fetch-sources.sh writes here), any
-# fdroiddata checkout used to validate a recipe, and release artifacts. It is not a
-# second source of truth for the recipe, and is never committed.
-.fdroid/
 *.apk
 *.aab
 *.keystore
