@@ -378,17 +378,19 @@ build_protobuf_lite() {
     local src="$WORK/protobuf-$PROTOBUF_VERSION" pbb="$WORK/protobuf-build-$arch"
     rm -rf "$pbb"
     (
-        # 36.x ships no autotools build, only CMake. The stage cc/cxx wrappers carry
-        # the Android static-crt + page-size flags CMake's default link would omit. A
-        # static-lib try-compile stops CMake needing to run (link) an Android exe, and
-        # abseil -- which the lite runtime now links -- is fetched on demand.
+        # 36.x ships no autotools build, only CMake. Use the NDK toolchain file:
+        # CMake 3.31 reads an explicit clang path inside the NDK as a legacy
+        # standalone toolchain and looks for *-gcc. A static-lib try-compile stops
+        # CMake needing to run (link) an Android exe, and abseil -- which the lite
+        # runtime now links -- is fetched on demand.
         cmake -S "$src" -B "$pbb" \
-            -DCMAKE_SYSTEM_NAME=Android -DCMAKE_ANDROID_API="$API" \
-            -DCMAKE_ANDROID_ABI="$(abi_for "$arch")" \
-            -DCMAKE_C_COMPILER="$stage/cc" -DCMAKE_CXX_COMPILER="$stage/cxx" \
-            -DCMAKE_SYSROOT="$SYSROOT" -DCMAKE_CROSSCOMPILING=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="$(abi_for "$arch")" \
+            -DANDROID_PLATFORM="android-$API" \
+            -DANDROID_NDK="$NDK" \
             -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-            -DCMAKE_C_FLAGS="-fPIC -Os" -DCMAKE_CXX_FLAGS="-fPIC -Os" \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_C_FLAGS="-Os" -DCMAKE_CXX_FLAGS="-Os" \
             -DBUILD_SHARED_LIBS=OFF -Dprotobuf_BUILD_TESTS=OFF \
             -Dprotobuf_BUILD_PROTOC_BINARIES=OFF -Dprotobuf_BUILD_LIBPROTOBUF=OFF \
             -Dprotobuf_BUILD_LIBUPB=OFF \
