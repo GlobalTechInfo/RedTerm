@@ -6,7 +6,10 @@ Tailwind CSS 4, exported as a fully static site so it runs on any host.
 
 ## Quick start
 
+From the repository root, enter the website directory first:
+
 ```bash
+cd web
 npm install
 npm run dev        # http://localhost:3000
 ```
@@ -14,8 +17,9 @@ npm run dev        # http://localhost:3000
 ## Build
 
 ```bash
-npm run build      # static site in out/
-npm run preview    # serve out/ locally
+cd web
+npm run build      # static site in web/out/
+npm start          # serve out/ locally
 ```
 
 `next.config.ts` sets `output: "export"`, so the build produces plain HTML, CSS, JS and assets in
@@ -23,12 +27,13 @@ npm run preview    # serve out/ locally
 
 The download buttons point straight at the latest APK: at build time `lib/releases.ts` asks the
 GitHub Releases API for the newest `.apk` asset and falls back to the releases page when offline
-or rate-limited.
+or rate-limited. In the browser the button refreshes itself from the same API, so a visitor still
+gets the newest APK if the site was built before a release.
 
 ## Quality checks
 
 - `npm run lint` - ESLint with `eslint-config-next` plus `typescript-eslint` strict type-checked rules
-- `npm run typecheck` - `tsc --noEmit`
+- `npm run typecheck` - `next typegen && tsc --noEmit`
 - `npm run format` / `npm run format:check` - Prettier
 
 ## SEO
@@ -39,18 +44,26 @@ time. Set `NEXT_PUBLIC_SITE_URL` to the production origin so every absolute URL 
 
 ## Deploy anywhere
 
-- Vercel: import the repository and keep the Next.js preset (`vercel.json` is included). The
-  static export is served as-is.
-- Netlify: `netlify.toml` is included (build `npm run build`, publish `out`).
-- Cloudflare Pages: build command `npm run build`, output directory `out`, or run
-  `npx wrangler pages deploy out` with the included `wrangler.toml`.
-- GitHub Pages: publish the contents of `out/` (for example with an Actions workflow).
+- Vercel: import the repository, set the root directory to `web` and keep the Next.js preset
+  (`vercel.json` is included). The static export is served as-is.
+- Netlify: set the base directory to `web`; `netlify.toml` is included (build `npm run build`,
+  publish `out`).
+- Cloudflare Pages: set the root directory to `web`, build command `npm run build`, output
+  directory `out`, or run `npx wrangler pages deploy out` with the included `wrangler.toml`.
 - Any static host: upload `out/` to nginx, S3, Firebase Hosting, Render, Railway or a plain file
   server.
 
 Set `NEXT_PUBLIC_SITE_URL` to the production origin (for example
 `https://redterm.example.com`) at build time so Open Graph and Twitter image URLs resolve to the
 real domain instead of the fallback.
+
+## Third-party licenses
+
+The static build ships only this project's code and the Next.js runtime. `package-lock.json` also
+lists `sharp`'s optional `@img/sharp-libvips-*` platform binaries (LGPL-3.0-or-later); they are
+build-time optional dependencies for image optimization, are unused here
+(`images.unoptimized`), and are not distributed in `out/`. LGPL-3.0 is compatible with this
+project's GPL-3.0 licensing.
 
 ## Project structure
 
@@ -65,4 +78,4 @@ real domain instead of the fallback.
 
 ## Credits
 
-- RedTerm icon, screenshots and product copy: [GlobalTechInfo/RedTerm](https://github.com/GlobalTechInfo/RedTerm) (GPL-3.0).
+- App icon, screenshots and product copy come from the RedTerm Android app in this same repository (`app/`, `screenshots/`), licensed GPL-3.0.

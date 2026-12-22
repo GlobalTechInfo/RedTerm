@@ -1,4 +1,5 @@
 import { CopyButton } from "./copy-button";
+import { ApkDownloadLink } from "./apk-download-link";
 import { Icon } from "./icons";
 import { SectionHeading } from "./section-heading";
 import { fdroidRepoUrl } from "@/lib/site";
@@ -43,13 +44,13 @@ export function Install({ apkUrl }: { apkUrl: string }) {
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <a
-                  href={apkUrl}
+                <ApkDownloadLink
+                  fallbackUrl={apkUrl}
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-[#f0555a]"
                 >
                   <Icon name="download" className="size-4" />
                   Download APK
-                </a>
+                </ApkDownloadLink>
                 <a
                   href="https://github.com/GlobalTechInfo/RedTerm/releases"
                   target="_blank"
@@ -141,12 +142,22 @@ export function Install({ apkUrl }: { apkUrl: string }) {
                 <span className="text-foreground">cd RedTerm</span>
                 {"\n"}
                 <span className="text-muted">$ </span>
+                <span className="text-foreground">
+                  sed -i &apos;/aapt2FromMavenOverride/d&apos; gradle.properties
+                </span>
+                {"\n"}
+                <span className="text-muted">$ </span>
                 <span className="text-foreground">./gradlew assembleDebug</span>
               </code>
             </pre>
 
             <p className="mt-4 font-mono text-xs text-muted">
               Debug APK → app/build/outputs/apk/debug/app-debug.apk
+            </p>
+
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              The sed line drops the machine-specific AAPT2 path from gradle.properties, as CI does.
+              Skip it if your Android SDK lives at /opt/android-sdk.
             </p>
 
             <a

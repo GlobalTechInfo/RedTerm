@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { siteDescription, siteName, siteUrl } from "@/lib/site";
+import { asset, siteDescription, siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "RedTerm", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   robots: { index: true, follow: true },
-  icons: { apple: "/icon.png" },
+  icons: { icon: asset("/icon.png"), apple: asset("/icon.png") },
   openGraph: {
     title: "RedTerm - Linux in your pocket",
     description: siteDescription,

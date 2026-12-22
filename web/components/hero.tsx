@@ -1,3 +1,4 @@
+import { ApkDownloadLink } from "./apk-download-link";
 import { Icon } from "./icons";
 import { TerminalDemo } from "./terminal-demo";
 
@@ -25,17 +26,17 @@ export function Hero({ apkUrl }: { apkUrl: string }) {
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
             RedTerm is a terminal emulator for Android that installs and runs full Linux
             distributions — Alpine, Debian, Ubuntu, Kali, Fedora, Arch and more — inside a proot
-            sandbox. No bootloader, no root, no compromise.
+            sandbox, with no bootloader unlock and no root access.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href={apkUrl}
+            <ApkDownloadLink
+              fallbackUrl={apkUrl}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-white shadow-[0_0_24px_-6px_var(--accent)] transition-colors hover:bg-[#f0555a]"
             >
               <Icon name="download" className="size-4" />
               Download APK
-            </a>
+            </ApkDownloadLink>
             <a
               href="https://github.com/GlobalTechInfo/RedTerm"
               target="_blank"

@@ -15,8 +15,8 @@ const features: Feature[] = [
   },
   {
     icon: "shield",
-    title: "No root, no risk",
-    body: "Every distro runs in a proot sandbox. Nothing on your device is modified or unlocked.",
+    title: "No root required",
+    body: "Distros run in a proot sandbox with no bootloader unlock or root install. Storage you grant them stays reachable, so treat them like any app with file access.",
   },
   {
     icon: "sessions",

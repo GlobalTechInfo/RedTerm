@@ -30,7 +30,7 @@ const distros: [string, string][] = [
   ["Wolfi", "apk"],
 ];
 
-const guarantees = ["Signed index", "SHA-256 verified", "Resumable downloads"];
+const guarantees = ["Upstream base images", "SHA-256 checked", "Resumable downloads"];
 
 export function Distros() {
   return (
@@ -39,9 +39,8 @@ export function Distros() {
         <div>
           <SectionHeading kicker="## distros" title="Every distro, one tap.">
             Images are built from each distribution&apos;s own upstream base by
-            GlobalTechInfo/rootfs-images. Every download is checked against a per-architecture
-            SHA-256 from a signed index, resumes when interrupted, and falls back to a pinned table
-            when offline.
+            GlobalTechInfo/rootfs-images. Downloads are checked against per-architecture SHA-256
+            checksums, resume when interrupted, and fall back to a pinned table when offline.
           </SectionHeading>
 
           <ul className="mt-8 flex flex-wrap gap-2">

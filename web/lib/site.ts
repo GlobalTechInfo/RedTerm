@@ -1,5 +1,11 @@
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+export function asset(path: string): string {
+  return `${basePath}${path}`;
+}
+
 export const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://globaltechinfo.github.io"
+  process.env.NEXT_PUBLIC_SITE_URL ?? `https://globaltechinfo.github.io${basePath}`
 ).replace(/\/$/, "");
 
 export const siteName = "RedTerm";

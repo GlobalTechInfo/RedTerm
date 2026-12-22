@@ -19,6 +19,34 @@ function isReleaseAsset(value: unknown): value is ReleaseAsset {
   );
 }
 
+function isSafeDownloadUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "github.com" || url.hostname.endsWith(".githubusercontent.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function pickApkUrl(data: unknown): string | null {
+  if (!isRecord(data) || !Array.isArray(data.assets)) {
+    return null;
+  }
+
+  const assets: unknown[] = data.assets;
+  const apk = assets.find(
+    (asset): asset is ReleaseAsset =>
+      isReleaseAsset(asset) &&
+      asset.name.endsWith(".apk") &&
+      isSafeDownloadUrl(asset.browser_download_url),
+  );
+
+  return apk?.browser_download_url ?? null;
+}
+
 export async function getLatestApkUrl(): Promise<string> {
   try {
     const response = await fetch(releaseApi, {
@@ -30,18 +58,24 @@ export async function getLatestApkUrl(): Promise<string> {
       return releasesUrl;
     }
 
-    const data: unknown = await response.json();
-    if (!isRecord(data) || !Array.isArray(data.assets)) {
-      return releasesUrl;
-    }
-
-    const assets: unknown[] = data.assets;
-    const apk = assets.find(
-      (asset): asset is ReleaseAsset => isReleaseAsset(asset) && asset.name.endsWith(".apk"),
-    );
-
-    return apk?.browser_download_url ?? releasesUrl;
+    return pickApkUrl(await response.json()) ?? releasesUrl;
   } catch {
     return releasesUrl;
+  }
+}
+
+export async function fetchLatestApkUrl(): Promise<string | null> {
+  try {
+    const response = await fetch(releaseApi, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return pickApkUrl(await response.json());
+  } catch {
+    return null;
   }
 }

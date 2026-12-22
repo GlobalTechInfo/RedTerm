@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { asset } from "@/lib/site";
 import { SectionHeading } from "./section-heading";
 
 const shots = [
@@ -49,7 +50,7 @@ export function Screenshots() {
             className="reveal rounded-[1.75rem] border border-line bg-panel p-2 transition-colors hover:border-accent/30"
           >
             <Image
-              src={shot.src}
+              src={asset(shot.src)}
               alt={shot.alt}
               width={540}
               height={1200}
