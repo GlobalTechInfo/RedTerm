@@ -78,7 +78,7 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.work:work-runtime:2.12.0")
     implementation("androidx.lifecycle:lifecycle-service:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
@@ -92,7 +92,7 @@ dependencies {
     implementation("androidx.viewpager2:viewpager2:1.1.0")
 
     implementation("org.apache.commons:commons-compress:1.28.0")
-    implementation("org.tukaani:xz:1.12")
+    implementation("org.tukaani:xz:1.13")
 
     implementation("com.github.termux.termux-app:terminal-emulator:v0.118.3")
     implementation("com.github.termux.termux-app:terminal-view:v0.118.3")
