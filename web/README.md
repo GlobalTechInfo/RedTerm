@@ -1,8 +1,14 @@
 # RedTerm website
 
+[![Netlify Status](https://api.netlify.com/api/v1/badges/cc96842c-0abb-4ac7-889b-102b7f3b62ac/deploy-status)](https://app.netlify.com/projects/redterm/deploys)
+[![Vercel](https://img.shields.io/badge/Vercel-success-green?logo=vercel&logoColor=white)](https://redterm.vercel.app)
+
 The marketing site for [RedTerm](https://github.com/GlobalTechInfo/RedTerm), a terminal emulator
 for Android that runs Linux distributions through proot. Built with Next.js 16 (App Router) and
 Tailwind CSS 4, exported as a fully static site so it runs on any host.
+
+**Download it and read the docs at [redterm.surge.sh](https://redterm.surge.sh).**
+**Mirror Links: [Vercel](https://redterm.vercel.app) | [Netlify](https://redterm.netlify.app)**
 
 ## Quick start
 
