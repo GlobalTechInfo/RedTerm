@@ -8,7 +8,7 @@
 [![Platform](https://img.shields.io/badge/Android%207.0%2B-green?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/studio)
 
 **Download it and read the docs at [redterm.surge.sh](https://redterm.surge.sh).**
-**Mirror Links: [Vercel](https://redterm.vercel.app) | [Netlify](https://redterm.netlify.app)**
+**Mirror Links: [Vercel](https://redterm.vercel.app) | [Netlify](https://redterm.netlify.app) | [Firebase](https://redterm.web.app)**
 
 </div>
 

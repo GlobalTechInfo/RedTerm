@@ -8,7 +8,7 @@ for Android that runs Linux distributions through proot. Built with Next.js 16 (
 Tailwind CSS 4, exported as a fully static site so it runs on any host.
 
 **Download it and read the docs at [redterm.surge.sh](https://redterm.surge.sh).**
-**Mirror Links: [Vercel](https://redterm.vercel.app) | [Netlify](https://redterm.netlify.app)**
+**Mirror Links: [Vercel](https://redterm.vercel.app) | [Netlify](https://redterm.netlify.app) | [Firebase](https://redterm.web.app)**
 
 ## Quick start
 

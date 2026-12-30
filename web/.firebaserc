@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "proot-35e14"
+  },
+  "targets": {
+    "proot-35e14": {
+      "hosting": {
+        "redterm": [
+          "redterm"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
