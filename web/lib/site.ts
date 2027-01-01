@@ -4,9 +4,19 @@ export function asset(path: string): string {
   return `${basePath}${path}`;
 }
 
-export const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? `https://globaltechinfo.github.io${basePath}`
-).replace(/\/$/, "");
+function resolveSiteUrl(): string {
+  const fallback = `https://globaltechinfo.github.io${basePath}`;
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return fallback.replace(/\/$/, "");
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    return new URL(withProtocol).toString().replace(/\/$/, "");
+  } catch {
+    return fallback.replace(/\/$/, "");
+  }
+}
+
+export const siteUrl = resolveSiteUrl();
 
 export const siteName = "RedTerm";
 
