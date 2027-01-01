@@ -2,8 +2,11 @@ import type { ReactNode, SVGProps } from "react";
 
 export type IconName =
   | "archive"
+  | "arrow-right"
   | "arrow-up-right"
+  | "book"
   | "check"
+  | "chevron-right"
   | "copy"
   | "download"
   | "folder"
@@ -13,6 +16,7 @@ export type IconName =
   | "network"
   | "palette"
   | "refresh"
+  | "search"
   | "sessions"
   | "shield"
   | "smartphone"
@@ -21,6 +25,24 @@ export type IconName =
   | "zap";
 
 const icons: Record<IconName, ReactNode> = {
+  "arrow-right": (
+    <>
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+    </>
+  ),
+  "chevron-right": <path d="m9 18 6-6-6-6" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </>
+  ),
   archive: (
     <>
       <rect width="20" height="5" x="2" y="3" rx="1" />

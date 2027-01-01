@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ApkDownloadLink } from "./apk-download-link";
 import { Icon } from "./icons";
 import { TerminalDemo } from "./terminal-demo";
@@ -37,6 +38,13 @@ export function Hero({ apkUrl }: { apkUrl: string }) {
               <Icon name="download" className="size-4" />
               Download APK
             </ApkDownloadLink>
+            <Link
+              href="/docs"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-panel/60 px-5 text-sm font-medium text-foreground transition-colors hover:border-white/20 hover:bg-panel"
+            >
+              <Icon name="book" className="size-4" />
+              Read the docs
+            </Link>
             <a
               href="https://github.com/GlobalTechInfo/RedTerm"
               target="_blank"

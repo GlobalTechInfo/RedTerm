@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { getLatestApkUrl } from "@/lib/releases";
 import { asset, siteDescription, siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -36,7 +39,7 @@ export const metadata: Metadata = {
     description: siteDescription,
     type: "website",
     siteName,
-    url: "/",
+    url: siteUrl,
     locale: "en_US",
     images: [
       {
@@ -60,11 +63,21 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const apkUrl = await getLatestApkUrl();
+
   return (
     <html lang="en" className="h-full">
       <body className="flex min-h-full flex-col bg-background text-foreground antialiased">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[110] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        >
+          Skip to content
+        </a>
+        <SiteHeader apkUrl={apkUrl} />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

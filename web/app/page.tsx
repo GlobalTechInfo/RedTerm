@@ -4,8 +4,6 @@ import { Features } from "@/components/features";
 import { Hero } from "@/components/hero";
 import { Install } from "@/components/install";
 import { Screenshots } from "@/components/screenshots";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { getLatestApkUrl } from "@/lib/releases";
 import { fdroidRepoUrl, githubUrl, siteDescription, siteName, siteUrl } from "@/lib/site";
 
@@ -35,13 +33,6 @@ export default async function Home() {
 
   return (
     <>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
-      >
-        Skip to content
-      </a>
-      <SiteHeader apkUrl={apkUrl} />
       <main id="main" className="flex-1">
         <Hero apkUrl={apkUrl} />
         <DistroMarquee />
@@ -50,7 +41,6 @@ export default async function Home() {
         <Screenshots />
         <Install apkUrl={apkUrl} />
       </main>
-      <SiteFooter />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

@@ -42,6 +42,24 @@ gets the newest APK if the site was built before a release.
 - `npm run typecheck` - `next typegen && tsc --noEmit`
 - `npm run format` / `npm run format:check` - Prettier
 
+## Documentation (`/docs`)
+
+The docs section is a static, tabbed reader for the project's main `README.md` user guide. The
+README is split by heading into five category files under `content/docs/` (Getting Started,
+Terminal & Sessions, SSH/Mosh/SFTP, Settings/Backup/Data, Build & Internals) with
+`scripts/extract-docs.mjs`:
+
+```bash
+node scripts/extract-docs.mjs   # regenerate content/docs/*.md from ../README.md
+```
+
+The generated `.md` files are committed on purpose, so the site builds from files inside `web/`
+and does not depend on the parent directory being present. `lib/docs/content.ts` renders them at
+build time with [`marked`](https://marked.js.org/), rewrites repository-relative links to GitHub,
+`screenshots/` paths to `/screenshots`, and README anchor links to the matching category route,
+and builds the client search index. `app/docs/` holds the routes; `components/docs/` holds the
+category tabs, search dialog, table of contents and markdown article.
+
 ## SEO
 
 Canonical URL, Open Graph and Twitter cards with a 1200x630 image, JSON-LD
@@ -73,12 +91,16 @@ project's GPL-3.0 licensing.
 
 ## Project structure
 
-- `app/layout.tsx` - metadata, viewport and the page shell
+- `app/layout.tsx` - metadata, viewport, global header/footer and the page shell
 - `app/page.tsx` - composes the landing page sections
+- `app/docs/` - documentation index and the statically generated `[category]` guide pages
 - `app/not-found.tsx` - terminal-flavored 404 page
 - `app/sitemap.ts`, `app/robots.ts`, `app/manifest.ts` - SEO and PWA metadata routes
 - `components/` - header, hero, terminal demo, features, distros, screenshots, install, footer
-- `lib/` - site constants and latest-APK resolution
+- `components/docs/` - docs tabs, search dialog, table of contents and markdown article
+- `content/docs/` - the five category markdown guides (generated from the root README)
+- `scripts/extract-docs.mjs` - splits the root README into `content/docs/`
+- `lib/` - site constants, latest-APK resolution and the docs markdown/search pipeline
 - `public/screenshots/` - RedTerm app screenshots
 - `next.config.ts` - static export configuration
 

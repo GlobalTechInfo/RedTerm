@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { githubUrl } from "@/lib/site";
 import { Icon } from "./icons";
 
@@ -31,14 +32,14 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
         aria-label="Mobile"
       >
         {links.map((link) => (
-          <a
+          <Link
             key={link.href}
             href={link.href}
             onClick={close}
             className="block rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-white/5 hover:text-foreground"
           >
             {link.label}
-          </a>
+          </Link>
         ))}
         <a
           href={githubUrl}

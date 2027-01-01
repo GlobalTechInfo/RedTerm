@@ -5,10 +5,21 @@ const columns = [
   {
     title: "Product",
     links: [
-      { label: "Features", href: "#features" },
-      { label: "Distros", href: "#distros" },
-      { label: "Screenshots", href: "#screenshots" },
-      { label: "Install", href: "#install" },
+      { label: "Features", href: "/#features" },
+      { label: "Distros", href: "/#distros" },
+      { label: "Screenshots", href: "/#screenshots" },
+      { label: "Install", href: "/#install" },
+    ],
+  },
+  {
+    title: "Documentation",
+    links: [
+      { label: "Overview", href: "/docs" },
+      { label: "Getting Started", href: "/docs/getting-started" },
+      { label: "Terminal & Sessions", href: "/docs/terminal" },
+      { label: "SSH, Mosh & SFTP", href: "/docs/remote-access" },
+      { label: "Backup & Settings", href: "/docs/manage" },
+      { label: "Build from Source", href: "/docs/developers" },
     ],
   },
   {
@@ -18,12 +29,6 @@ const columns = [
       { label: "Releases", href: "https://github.com/GlobalTechInfo/RedTerm/releases/latest" },
       { label: "F-Droid repo", href: "https://globaltechinfo.github.io/RedTerm/fdroid/repo" },
       { label: "rootfs-images", href: "https://github.com/GlobalTechInfo/rootfs-images" },
-    ],
-  },
-  {
-    title: "Docs",
-    links: [
-      { label: "README", href: "https://github.com/GlobalTechInfo/RedTerm#readme" },
       {
         label: "Contributing",
         href: "https://github.com/GlobalTechInfo/RedTerm/blob/main/CONTRIBUTING.md",
@@ -82,12 +87,12 @@ export function SiteFooter() {
                         {link.label}
                       </a>
                     ) : (
-                      <a
+                      <Link
                         href={link.href}
                         className="inline-flex items-center gap-1 text-sm text-foreground/80 transition-colors hover:text-accent-bright"
                       >
                         {link.label}
-                      </a>
+                      </Link>
                     )}
                   </li>
                 ))}
